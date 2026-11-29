@@ -4,38 +4,40 @@ import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Award, MapPin, Phone, Mail, Clock } from 'lucide-react';
 import { useLanguage } from './LanguageContext';
+import { useSiteSettings } from './SiteSettingsContext';
 import CTCLogo from '@/components/logos/CTCLogo';
 
 export default function Footer() {
   const { t } = useLanguage();
+  const { settings } = useSiteSettings();
 
   return (
     <footer className="ctc-footer-bg text-slate-300 border-t border-[#0088CC]/20 pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-slate-800">
-          
+
           {/* Brand & About Column */}
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
               <div className="flex items-center">
-                <CTCLogo size={56} />
+                <CTCLogo size={56} src={settings.logo_url || '/ctc-logo.png'} />
               </div>
               <div>
-                <span className="text-xl font-bold tracking-tight text-white">CTC <span className="text-sky-400">Panama</span></span>
-                <p className="text-[10px] text-slate-400 uppercase font-semibold">Continental Training Center S.A.</p>
+                <span className="text-xl font-bold tracking-tight text-white">{settings.short_name} <span className="text-sky-400"></span></span>
+                <p className="text-[10px] text-slate-400 uppercase font-semibold">{settings.company_name}</p>
               </div>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              {t('footerAccreditation')} World-class maritime training authorized for seafarers globally under IMO and AMP Panama regulations.
+              {settings.footer_description}
             </p>
-            
+
             {/* Accreditation Badges */}
             <div className="pt-2">
               <span className="text-[11px] font-bold text-sky-400 uppercase tracking-wider block mb-2">Accreditations & Certifications</span>
               <div className="flex flex-wrap gap-2">
                 <div className="px-2.5 py-1 rounded bg-[#002B49] border border-[#0088CC]/30 text-[10px] font-mono text-slate-200 flex items-center gap-1">
                   <ShieldCheck className="w-3 h-3 text-[#0088CC]" />
-                  AMP Maritime Authority
+                  Accredited Maritime Center
                 </div>
                 <div className="px-2.5 py-1 rounded bg-[#002B49] border border-[#0088CC]/30 text-[10px] font-mono text-slate-200 flex items-center gap-1">
                   <Award className="w-3 h-3 text-amber-400" />
@@ -75,11 +77,6 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/about#amp" className="hover:text-sky-400 transition-colors flex items-center gap-1.5">
-                  <span className="text-[#0088CC]">&rsaquo;</span> {t('navAMP')}
-                </Link>
-              </li>
-              <li>
                 <Link href="/contact" className="hover:text-sky-400 transition-colors flex items-center gap-1.5">
                   <span className="text-[#0088CC]">&rsaquo;</span> {t('navContact')}
                 </Link>
@@ -95,15 +92,15 @@ export default function Footer() {
             <div className="space-y-3 text-xs text-slate-300">
               <div className="flex items-start space-x-2.5">
                 <MapPin className="w-4 h-4 text-[#0088CC] shrink-0 mt-0.5" />
-                <span>PH BICSA Financial Center, Floor 44, Office No.4406, Balboa Avenue and Aquilino de la Guardia, Panama Rep. Of Panama</span>
+                <span>{settings.address}</span>
               </div>
               <div className="flex items-center space-x-2.5">
                 <Phone className="w-4 h-4 text-[#0088CC] shrink-0" />
-                <span>+507 269-0123 / +507 300-4567</span>
+                <span>{settings.contact_phone}</span>
               </div>
               <div className="flex items-center space-x-2.5">
                 <Mail className="w-4 h-4 text-[#0088CC] shrink-0" />
-                <span>info@ctc.com.pa</span>
+                <span>{settings.contact_email}</span>
               </div>
               <div className="flex items-start space-x-2.5">
                 <Clock className="w-4 h-4 text-[#0088CC] shrink-0 mt-0.5" />
@@ -112,13 +109,13 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Maritime Approvals / AMP Info */}
+          {/* Maritime Approvals / Info */}
           <div className="space-y-4">
             <h4 className="text-sm font-bold uppercase tracking-wider text-white border-l-2 border-[#0088CC] pl-2.5">
               Maritime Endorsements
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Continental Training Center S.A. & United Alliance Group Ltd strictly comply with international IMO conventions and General Directorate of Seafarers regulations (DGGM - AMP).
+              {settings.company_name} strictly complies with international IMO conventions and maritime safety standards.
             </p>
             <div className="p-3 rounded-lg bg-[#001C30] border border-[#0088CC]/20 text-xs">
               <span className="text-sky-400 font-semibold block mb-1">Online Verification</span>
@@ -139,10 +136,10 @@ export default function Footer() {
         {/* Bottom Copyright */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <p>
-            &copy; {new Date().getFullYear()} Continental Training Center S.A. & United Alliance Group Ltd. {t('footerRights')}
+            &copy; {new Date().getFullYear()} {settings.company_name}. {t('footerRights')}
           </p>
           <div className="flex items-center space-x-6">
-            <span className="text-slate-400">Republic of Panama</span>
+            <span className="text-slate-400">{settings.short_name} Training Center</span>
             <span>&bull;</span>
             <Link href="/about" className="hover:text-slate-300">Terms & Conditions</Link>
             <span>&bull;</span>

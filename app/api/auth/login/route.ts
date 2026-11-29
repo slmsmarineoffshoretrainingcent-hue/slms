@@ -68,7 +68,7 @@ export async function POST(request: Request) {
           const userObj = {
             id: dbUser.id,
             email: dbUser.email,
-            full_name: dbUser.full_name || 'CTC Administrator',
+            full_name: dbUser.full_name || 'SLMS Administrator',
             role: dbUser.role || 'admin',
             last_login: new Date().toISOString(),
           };
@@ -110,14 +110,14 @@ export async function POST(request: Request) {
     }
 
     // 3. Fallback built-in admin credentials check (For initial deployment / fallback)
-    const DEFAULT_ADMIN_EMAIL = 'admin@ctc.com.pa';
     const DEFAULT_ADMIN_PASS = 'admin123';
+    const isBuiltinAdmin = (cleanEmail === 'admin@slmsmarine.com' || cleanEmail === 'admin@ctc.com.pa') && cleanPassword === DEFAULT_ADMIN_PASS;
 
-    if (cleanEmail === DEFAULT_ADMIN_EMAIL && cleanPassword === DEFAULT_ADMIN_PASS) {
+    if (isBuiltinAdmin) {
       const userObj = {
         id: 'admin-001',
-        email: DEFAULT_ADMIN_EMAIL,
-        full_name: 'General Administrator CTC',
+        email: cleanEmail,
+        full_name: 'General Administrator SLMS',
         role: 'superadmin',
         last_login: new Date().toISOString(),
       };

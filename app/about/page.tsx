@@ -4,9 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Award, Building2, Anchor, CheckCircle2, Target, Eye } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageContext';
+import { useSiteSettings } from '@/components/SiteSettingsContext';
 
 export default function AboutPage() {
   const { t } = useLanguage();
+  const { settings } = useSiteSettings();
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 py-16 space-y-16">
@@ -16,7 +18,7 @@ export default function AboutPage() {
         <div className="absolute inset-0 z-0 opacity-25">
           <img
             src="/ctc-ship-banner.png"
-            alt="CTC Panama Vessel"
+            alt="SLMS Training Vessel"
             className="w-full h-full object-cover object-center"
           />
         </div>
@@ -28,10 +30,10 @@ export default function AboutPage() {
             Institutional Profile
           </span>
           <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white">
-            Continental Training Center <span className="text-sky-400">S.A.</span>
+            {settings.company_name}
           </h1>
           <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-normal max-w-2xl mx-auto">
-            Leaders in maritime training, STCW certification, and official seafarer endorsements under the supervision of the Maritime Authority of Panama (AMP).
+            Leaders in maritime training, STCW certification, and official seafarer endorsements adhering to international maritime standards.
           </p>
         </div>
       </section>
@@ -44,10 +46,10 @@ export default function AboutPage() {
               History & Commitment to Seafarers
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Continental Training Center S.A. (CTC Panama) is a world-class maritime training institute established in the Republic of Panama. We are dedicated to training deck, engine, and security personnel according to the highest standards mandated by the International Maritime Organization (IMO).
+              {settings.company_name} ({settings.short_name}) is a premier maritime and offshore training institute. We are dedicated to training deck, engine, and security personnel according to the highest standards mandated by the International Maritime Organization (IMO).
             </p>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Our instructional programs combine academic rigor, real-time simulation, and hands-on field training at our approved facilities authorized by the General Directorate of Seafarers (DGGM - AMP).
+              Our instructional programs combine academic rigor, real-time simulation, and hands-on field training at our approved modern facilities.
             </p>
 
             <div className="grid grid-cols-2 gap-4 pt-2">
@@ -115,7 +117,7 @@ export default function AboutPage() {
               </div>
               <h3 className="text-2xl font-black text-[#002B49]">Our Mission</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                To deliver comprehensive, timely technical training to seafarers, promoting advanced practical competencies in strict compliance with the regulations of the Maritime Authority of Panama and international IMO conventions, safeguarding lives and protecting the marine environment.
+                To deliver comprehensive, timely technical training to seafarers, promoting advanced practical competencies in strict compliance with international IMO conventions and maritime safety standards, safeguarding lives and protecting the marine environment.
               </p>
             </div>
 
@@ -126,7 +128,7 @@ export default function AboutPage() {
               </div>
               <h3 className="text-2xl font-black text-[#002B49]">Our Vision</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                To consolidate our position as the benchmark maritime training center in Latin America and the Caribbean, recognized for the excellence of its navigation simulators, seamless seafarer endorsement management, and professional caliber of its graduates.
+                To consolidate our position as a benchmark maritime training center internationally, recognized for the excellence of its navigation simulators, seamless seafarer endorsement management, and professional caliber of its graduates.
               </p>
             </div>
 
@@ -134,24 +136,24 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 4. AMP Approvals Section */}
+      {/* 4. Approvals Section */}
       <section id="amp" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="text-center max-w-2xl mx-auto space-y-3">
           <span className="text-xs font-bold uppercase tracking-widest text-[#0088CC]">
             Official Regulatory Framework
           </span>
           <h2 className="text-3xl font-black text-[#002B49]">
-            Maritime Authority of Panama (AMP) Approvals
+            Accreditations & Authorizations
           </h2>
           <p className="text-xs text-slate-600">
-            Active resolutions issued by the General Directorate of Seafarers (DGGM).
+            Recognized approvals and standards compliance for maritime and offshore training.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3">
             <ShieldCheck className="w-8 h-8 text-[#0088CC]" />
-            <h4 className="text-base font-bold text-[#002B49]">Resolution DGGM-RES-2023-4819</h4>
+            <h4 className="text-base font-bold text-[#002B49]">STCW Training Accreditation</h4>
             <p className="text-xs text-slate-600 leading-relaxed">
               Official authorization for conducting STCW VI/1 (Basic), VI/2, VI/3, VI/4, VI/5, and VI/6 courses for national and international seafarers.
             </p>

@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
  */
 export async function generateQRCodeDataURL(hash: string): Promise<string> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ||
-    (typeof window !== 'undefined' ? window.location.origin : 'https://panama-ctc.com');
+    (typeof window !== 'undefined' ? window.location.origin : 'https://slmsmarine.com');
   const url = `${baseUrl.replace(/\/$/, '')}/verify/${hash}`;
 
   try {
@@ -13,7 +13,7 @@ export async function generateQRCodeDataURL(hash: string): Promise<string> {
       errorCorrectionLevel: 'H',
       margin: 2,
       color: {
-        dark: '#002B49', // High contrast CTC dark navy
+        dark: '#002B49', // High contrast SLMS dark navy
         light: '#FFFFFF'
       },
       width: 300
@@ -30,7 +30,7 @@ export async function generateQRCodeDataURL(hash: string): Promise<string> {
  */
 export async function generateQRCodeSVG(hash: string): Promise<string> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ||
-    (typeof window !== 'undefined' ? window.location.origin : 'https://panama-ctc.com');
+    (typeof window !== 'undefined' ? window.location.origin : 'https://slmsmarine.com');
   const url = `${baseUrl.replace(/\/$/, '')}/verify/${hash}`;
 
   try {
@@ -59,8 +59,8 @@ export async function downloadQRCodePNG(hash: string, certNumber?: string): Prom
     if (typeof window === 'undefined') return;
 
     const fileName = certNumber
-      ? `CTC_QRCode_${certNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.png`
-      : `CTC_QRCode_${hash.substring(0, 8)}.png`;
+      ? `SLMS_QRCode_${certNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.png`
+      : `SLMS_QRCode_${hash.substring(0, 8)}.png`;
 
     const link = document.createElement('a');
     link.href = dataUrl;

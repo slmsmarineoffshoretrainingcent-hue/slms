@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -36,7 +36,27 @@ import {
   ToggleRight,
   Power,
   Wand2,
-  Eye
+  Eye,
+  SlidersHorizontal,
+  Building,
+  Save,
+  RotateCcw,
+  Phone,
+  Mail,
+  MapPin,
+  Upload,
+  Image as ImageIcon,
+  ChevronUp,
+  ChevronDown,
+  Layers,
+  Anchor,
+  Flame,
+  HeartPulse,
+  Stethoscope,
+  Lock,
+  Compass,
+  Star,
+  Clock
 } from 'lucide-react';
 import {
   getCandidates,
@@ -64,12 +84,53 @@ import { downloadCertificatePDF } from '@/lib/pdfExport';
 import OfficialCertificatePDF from '@/components/OfficialCertificatePDF';
 import AdminLoginForm from '@/components/AdminLoginForm';
 import { getAdminSession, fetchAdminSession, logoutAdmin, AdminUser } from '@/lib/adminAuthManager';
+import { useSiteSettings, DEFAULT_SITE_SETTINGS, SiteSettings } from '@/components/SiteSettingsContext';
+import { HeroSlide } from '@/app/api/hero-slides/route';
+import { CourseCategory } from '@/app/api/course-categories/route';
 
 export default function AdminPage() {
   const router = useRouter();
+  const { settings, updateSettings, refreshSettings } = useSiteSettings();
   const [currentUser, setCurrentUser] = useState<AdminUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [activeTab, setActiveTab] = useState<'quick_add' | 'candidates' | 'courses' | 'issuer' | 'directory'>('quick_add');
+  const [activeTab, setActiveTab] = useState<'quick_add' | 'candidates' | 'courses' | 'issuer' | 'directory' | 'settings' | 'hero_slides'>('quick_add');
+
+  // Site / Branding Settings State
+  const [brandingForm, setBrandingForm] = useState<SiteSettings>(settings);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsSavedMessage, setSettingsSavedMessage] = useState<string | null>(null);
+  const [settingsErrorMessage, setSettingsErrorMessage] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [logoInfo, setLogoInfo] = useState<string | null>(null);
+
+  useEffect(() => {
+    setBrandingForm(settings);
+  }, [settings]);
+
+  // Hero Carousel Slides State
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
+  const [loadingHeroSlides, setLoadingHeroSlides] = useState(false);
+  const [slideModalOpen, setSlideModalOpen] = useState(false);
+  const [slideEditingId, setSlideEditingId] = useState<string | null>(null);
+  const [slideTitle, setSlideTitle] = useState('');
+  const [slideBadge, setSlideBadge] = useState('');
+  const [slideSubtitle, setSlideSubtitle] = useState('');
+  const [slideCtaText, setSlideCtaText] = useState('Explore Courses');
+  const [slideCtaLink, setSlideCtaLink] = useState('/courses');
+  const [slideSecondaryCtaText, setSlideSecondaryCtaText] = useState('');
+  const [slideSecondaryCtaLink, setSlideSecondaryCtaLink] = useState('');
+  const [slideImageUrl, setSlideImageUrl] = useState('');
+  const [slideDisplayOrder, setSlideDisplayOrder] = useState<number>(1);
+  const [slideIsActive, setSlideIsActive] = useState(true);
+  const [slideImageSizeKB, setSlideImageSizeKB] = useState<number | null>(null);
+  const [slideImageCompressing, setSlideImageCompressing] = useState(false);
+  const [slideImageError, setSlideImageError] = useState<string | null>(null);
+  const [heroSlideSaving, setHeroSlideSaving] = useState(false);
+  const [heroSlideSuccess, setHeroSlideSuccess] = useState<string | null>(null);
+  const [heroSlideError, setHeroSlideError] = useState<string | null>(null);
+  const slideImageInputRef = useRef<HTMLInputElement>(null);
 
   // State collections
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -127,6 +188,19 @@ export default function AdminPage() {
   const [courseTitle, setCourseTitle] = useState('');
   const [courseCategory, setCourseCategory] = useState('STCW');
   const [courseDesc, setCourseDesc] = useState('');
+  const [courseStcwRef, setCourseStcwRef] = useState('STCW Reg. VI/1');
+  const [courseDurationHours, setCourseDurationHours] = useState<number>(16);
+  const [courseIconName, setCourseIconName] = useState('Anchor');
+  const [courseEligibility, setCourseEligibility] = useState('Valid Medical Fitness Certificate & Seafarer ID');
+  const [courseSyllabus, setCourseSyllabus] = useState('');
+  const [courseDisplayOrder, setCourseDisplayOrder] = useState<number>(0);
+  const [courseIsFeatured, setCourseIsFeatured] = useState(true);
+  const [courseIsActive, setCourseIsActive] = useState(true);
+  const [courseImageUrl, setCourseImageUrl] = useState('/courses/stcw-survival.png');
+  const [courseImageSizeKB, setCourseImageSizeKB] = useState<number | null>(null);
+  const [courseImageCompressing, setCourseImageCompressing] = useState(false);
+  const [courseImageError, setCourseImageError] = useState<string | null>(null);
+  const courseImageInputRef = useRef<HTMLInputElement>(null);
   const [isSavingCourse, setIsSavingCourse] = useState(false);
 
   // Edit Course Modal State
@@ -135,12 +209,59 @@ export default function AdminPage() {
   const [editCourseTitle, setEditCourseTitle] = useState('');
   const [editCourseCategory, setEditCourseCategory] = useState('STCW');
   const [editCourseDesc, setEditCourseDesc] = useState('');
+  const [editCourseStcwRef, setEditCourseStcwRef] = useState('STCW Reg. VI/1');
+  const [editCourseDurationHours, setEditCourseDurationHours] = useState<number>(16);
+  const [editCourseIconName, setEditCourseIconName] = useState('Anchor');
+  const [editCourseEligibility, setEditCourseEligibility] = useState('Valid Medical Fitness Certificate & Seafarer ID');
+  const [editCourseSyllabus, setEditCourseSyllabus] = useState('');
+  const [editCourseDisplayOrder, setEditCourseDisplayOrder] = useState<number>(0);
+  const [editCourseIsFeatured, setEditCourseIsFeatured] = useState(true);
+  const [editCourseIsActive, setEditCourseIsActive] = useState(true);
+  const [editCourseImageUrl, setEditCourseImageUrl] = useState('/courses/stcw-survival.png');
+  const [editCourseImageSizeKB, setEditCourseImageSizeKB] = useState<number | null>(null);
+  const [editCourseImageCompressing, setEditCourseImageCompressing] = useState(false);
+  const [editCourseImageError, setEditCourseImageError] = useState<string | null>(null);
+  const editCourseImageInputRef = useRef<HTMLInputElement>(null);
   const [isUpdatingCourse, setIsUpdatingCourse] = useState(false);
+
+  // Course Search & Filter State
+  const [courseSearch, setCourseSearch] = useState('');
+  const [courseFilterCategory, setCourseFilterCategory] = useState('all');
+  const [courseFilterStatus, setCourseFilterStatus] = useState<'all' | 'active' | 'disabled' | 'featured'>('all');
 
   // Delete & Toggle Course State
   const [deletingCourse, setDeletingCourse] = useState<CourseRecord | null>(null);
   const [isDeletingCourse, setIsDeletingCourse] = useState(false);
   const [togglingCourseId, setTogglingCourseId] = useState<string | null>(null);
+
+  // Course Categories State
+  const [courseSubTab, setCourseSubTab] = useState<'courses' | 'categories'>('courses');
+  const [courseCategories, setCourseCategories] = useState<CourseCategory[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [categorySuccess, setCategorySuccess] = useState<string | null>(null);
+
+  // Add Category Form State
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatDesc, setNewCatDesc] = useState('');
+  const [newCatDisplayOrder, setNewCatDisplayOrder] = useState<number>(1);
+  const [newCatIsActive, setNewCatIsActive] = useState(true);
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+
+  // Edit Category Modal State
+  const [editingCategory, setEditingCategory] = useState<CourseCategory | null>(null);
+  const [editCatName, setEditCatName] = useState('');
+  const [editCatDesc, setEditCatDesc] = useState('');
+  const [editCatDisplayOrder, setEditCatDisplayOrder] = useState<number>(1);
+  const [editCatIsActive, setEditCatIsActive] = useState(true);
+  const [isSavingCategory, setIsSavingCategory] = useState(false);
+  const [editCategoryError, setEditCategoryError] = useState<string | null>(null);
+
+  // Delete Category Modal State
+  const [deletingCategory, setDeletingCategory] = useState<CourseCategory | null>(null);
+  const [isDeletingCategory, setIsDeletingCategory] = useState(false);
+  const [deleteCategoryError, setDeleteCategoryError] = useState<string | null>(null);
+  const [togglingCatId, setTogglingCatId] = useState<string | null>(null);
 
   // Standard Issuer Form State
   const [selectedCandId, setSelectedCandId] = useState('');
@@ -326,6 +447,7 @@ export default function AdminPage() {
         setSelectedCourseId(activeCrs[0].id);
         setQuickCourseId(activeCrs[0].id);
       }
+      await Promise.all([fetchHeroSlides(), fetchCategories()]);
     } catch (err) {
       console.error('Error loading admin data:', err);
     } finally {
@@ -437,6 +559,530 @@ export default function AdminPage() {
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
+  };
+
+  // ====================================================================
+  // Site & Branding Settings Handlers
+  // ====================================================================
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setLogoError(null);
+    setLogoUploading(true);
+
+    try {
+      const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'];
+      if (!validTypes.includes(file.type) && !file.name.match(/\.(png|jpe?g|webp|svg)$/i)) {
+        throw new Error('Unsupported image format. Please select PNG, JPG, SVG, or WebP.');
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        throw new Error('File too large (max 10MB).');
+      }
+
+      const compressedBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Failed to read image file from disk.'));
+        reader.onload = () => {
+          const rawResult = reader.result as string;
+          if (!rawResult) {
+            reject(new Error('Empty image payload.'));
+            return;
+          }
+
+          if ((file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) && file.size <= 60 * 1024) {
+            resolve(rawResult);
+            return;
+          }
+
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxDimension = 250;
+              let width = img.naturalWidth || img.width;
+              let height = img.naturalHeight || img.height;
+
+              if (width <= 0 || height <= 0) {
+                width = maxDimension;
+                height = maxDimension;
+              }
+
+              if (width > maxDimension || height > maxDimension) {
+                const ratio = Math.min(maxDimension / width, maxDimension / height);
+                width = Math.round(width * ratio);
+                height = Math.round(height * ratio);
+              }
+
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                reject(new Error('HTML5 Canvas 2D context not supported.'));
+                return;
+              }
+
+              ctx.clearRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+
+              let dataUrl = canvas.toDataURL('image/webp', 0.85);
+              if (!dataUrl.startsWith('data:image/webp')) {
+                dataUrl = canvas.toDataURL('image/png');
+              }
+
+              resolve(dataUrl);
+            } catch (err) {
+              reject(err);
+            }
+          };
+          img.onerror = () => reject(new Error('Failed to decode image.'));
+          img.src = rawResult;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      setBrandingForm((prev) => ({ ...prev, logo_url: compressedBase64 }));
+      setLogoInfo('Logo resized and converted to compact WebP.');
+      setTimeout(() => setLogoInfo(null), 4000);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to process logo';
+      setLogoError(message);
+    } finally {
+      setLogoUploading(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
+  const handleSaveBrandingSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    setSettingsSavedMessage(null);
+    setSettingsErrorMessage(null);
+
+    try {
+      const res = await updateSettings(brandingForm);
+      if (res.success) {
+        setSettingsSavedMessage('Branding settings saved successfully to Supabase and updated across the site!');
+        setTimeout(() => setSettingsSavedMessage(null), 4000);
+      } else {
+        setSettingsErrorMessage(res.error || 'Failed to save settings to Supabase.');
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error saving settings';
+      setSettingsErrorMessage(message);
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  // ====================================================================
+  // Hero Carousel Management Handlers
+  // ====================================================================
+  const fetchHeroSlides = async () => {
+    setLoadingHeroSlides(true);
+    try {
+      const res = await fetch('/api/hero-slides?all=true');
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.slides) {
+          setHeroSlides(data.slides);
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching hero slides in admin:', err);
+    } finally {
+      setLoadingHeroSlides(false);
+    }
+  };
+
+  // Client-side HTML5 <canvas> compression for Hero Banners:
+  // Resizes to max 1280px width (preserving aspect ratio) and exports as image/webp at 0.72 quality (~80-130 KB)
+  const handleSlideImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setSlideImageError(null);
+    setSlideImageCompressing(true);
+
+    try {
+      const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+      if (!validTypes.includes(file.type) && !file.name.match(/\.(png|jpe?g|webp)$/i)) {
+        throw new Error('Unsupported image format. Please select PNG, JPG, or WebP.');
+      }
+
+      if (file.size > 25 * 1024 * 1024) {
+        throw new Error('File too large (max 25MB).');
+      }
+
+      const { dataUrl, sizeKB } = await new Promise<{ dataUrl: string; sizeKB: number }>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Failed to read image file from disk.'));
+        reader.onload = () => {
+          const rawResult = reader.result as string;
+          if (!rawResult) {
+            reject(new Error('Empty image payload.'));
+            return;
+          }
+
+          const img = new Image();
+          img.onerror = () => reject(new Error('Failed to decode image data.'));
+          img.onload = () => {
+            try {
+              const maxWidth = 1280;
+              let width = img.naturalWidth || img.width;
+              let height = img.naturalHeight || img.height;
+
+              if (width <= 0 || height <= 0) {
+                width = 1280;
+                height = 720;
+              }
+
+              // Resize to max 1280px width (preserving aspect ratio)
+              if (width > maxWidth) {
+                const ratio = maxWidth / width;
+                width = maxWidth;
+                height = Math.round(height * ratio);
+              }
+
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                reject(new Error('HTML5 Canvas 2D context not supported.'));
+                return;
+              }
+
+              // Draw image on canvas
+              ctx.drawImage(img, 0, 0, width, height);
+
+              // Export as image/webp at 0.72 quality
+              let exported = canvas.toDataURL('image/webp', 0.72);
+              if (!exported.startsWith('data:image/webp')) {
+                exported = canvas.toDataURL('image/jpeg', 0.72);
+              }
+
+              const byteSize = Math.round((exported.length * 3) / 4);
+              const kb = Math.round(byteSize / 1024);
+
+              resolve({ dataUrl: exported, sizeKB: kb });
+            } catch (canvasErr) {
+              reject(canvasErr);
+            }
+          };
+          img.src = rawResult;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      setSlideImageUrl(dataUrl);
+      setSlideImageSizeKB(sizeKB);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error processing image';
+      setSlideImageError(msg);
+    } finally {
+      setSlideImageCompressing(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
+  // Client-Side Course Image Compression: Max 640px width, WebP 0.75 quality (~35-60 KB)
+  const compressCourseImage = async (file: File): Promise<{ dataUrl: string; sizeKB: number }> => {
+    const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+    if (!validTypes.includes(file.type) && !file.name.match(/\.(png|jpe?g|webp)$/i)) {
+      throw new Error('Unsupported image format. Please select PNG, JPG, or WebP.');
+    }
+
+    if (file.size > 25 * 1024 * 1024) {
+      throw new Error('File too large (max 25MB).');
+    }
+
+    return new Promise<{ dataUrl: string; sizeKB: number }>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read image file from disk.'));
+      reader.onload = () => {
+        const rawResult = reader.result as string;
+        if (!rawResult) {
+          reject(new Error('Empty image payload.'));
+          return;
+        }
+
+        const img = new Image();
+        img.onerror = () => reject(new Error('Failed to decode image data.'));
+        img.onload = () => {
+          try {
+            const maxWidth = 640;
+            let width = img.naturalWidth || img.width;
+            let height = img.naturalHeight || img.height;
+
+            if (width <= 0 || height <= 0) {
+              width = 640;
+              height = 360;
+            }
+
+            if (width > maxWidth) {
+              const ratio = maxWidth / width;
+              width = maxWidth;
+              height = Math.round(height * ratio);
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              reject(new Error('HTML5 Canvas 2D context not supported.'));
+              return;
+            }
+
+            ctx.drawImage(img, 0, 0, width, height);
+
+            let exported = canvas.toDataURL('image/webp', 0.75);
+            if (!exported.startsWith('data:image/webp')) {
+              exported = canvas.toDataURL('image/jpeg', 0.75);
+            }
+
+            const byteSize = Math.round((exported.length * 3) / 4);
+            const kb = Math.round(byteSize / 1024);
+
+            resolve({ dataUrl: exported, sizeKB: kb });
+          } catch (canvasErr) {
+            reject(canvasErr);
+          }
+        };
+        img.src = rawResult;
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleCourseImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: 'add' | 'edit'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (target === 'add') {
+      setCourseImageError(null);
+      setCourseImageCompressing(true);
+    } else {
+      setEditCourseImageError(null);
+      setEditCourseImageCompressing(true);
+    }
+
+    try {
+      const { dataUrl, sizeKB } = await compressCourseImage(file);
+      if (target === 'add') {
+        setCourseImageUrl(dataUrl);
+        setCourseImageSizeKB(sizeKB);
+      } else {
+        setEditCourseImageUrl(dataUrl);
+        setEditCourseImageSizeKB(sizeKB);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to compress course image';
+      if (target === 'add') {
+        setCourseImageError(msg);
+      } else {
+        setEditCourseImageError(msg);
+      }
+    } finally {
+      if (target === 'add') {
+        setCourseImageCompressing(false);
+      } else {
+        setEditCourseImageCompressing(false);
+      }
+      if (e.target) e.target.value = '';
+    }
+  };
+
+  const renderCourseIconHelper = (iconName?: string, className = "w-4 h-4") => {
+    switch (iconName) {
+      case 'Flame': return <Flame className={`${className} text-orange-500`} />;
+      case 'HeartPulse': return <HeartPulse className={`${className} text-rose-500`} />;
+      case 'Stethoscope': return <Stethoscope className={`${className} text-emerald-600`} />;
+      case 'Lock': return <Lock className={`${className} text-amber-500`} />;
+      case 'Compass': return <Compass className={`${className} text-indigo-600`} />;
+      case 'ShieldCheck': return <ShieldCheck className={`${className} text-[#0088CC]`} />;
+      default: return <Anchor className={`${className} text-[#0088CC]`} />;
+    }
+  };
+
+  const handleToggleSlideActive = async (slide: HeroSlide) => {
+    const updatedStatus = !slide.is_active;
+    setHeroSlides(prev => prev.map(s => s.id === slide.id ? { ...s, is_active: updatedStatus } : s));
+
+    try {
+      const res = await fetch('/api/hero-slides', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: slide.id, is_active: updatedStatus })
+      });
+      if (!res.ok) {
+        await fetchHeroSlides();
+      }
+    } catch {
+      await fetchHeroSlides();
+    }
+  };
+
+  const handleReorderSlide = async (index: number, direction: 'up' | 'down') => {
+    const targetIdx = direction === 'up' ? index - 1 : index + 1;
+    if (targetIdx < 0 || targetIdx >= heroSlides.length) return;
+
+    const list = [...heroSlides];
+    const currentItem = list[index];
+    list[index] = list[targetIdx];
+    list[targetIdx] = currentItem;
+
+    const reorderedWithOrders = list.map((s, idx) => ({
+      ...s,
+      display_order: idx + 1
+    }));
+
+    setHeroSlides(reorderedWithOrders);
+
+    try {
+      const reorderPayload = reorderedWithOrders.map(s => ({
+        id: s.id,
+        display_order: s.display_order
+      }));
+
+      await fetch('/api/hero-slides', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reorder: reorderPayload })
+      });
+    } catch (err) {
+      console.error('Failed to save reordered slides:', err);
+      await fetchHeroSlides();
+    }
+  };
+
+  const handleOpenAddSlideModal = () => {
+    setSlideEditingId(null);
+    setSlideTitle('');
+    setSlideBadge('');
+    setSlideSubtitle('');
+    setSlideCtaText('Explore Courses');
+    setSlideCtaLink('/courses');
+    setSlideSecondaryCtaText('');
+    setSlideSecondaryCtaLink('');
+    setSlideImageUrl('');
+    setSlideDisplayOrder(heroSlides.length + 1);
+    setSlideIsActive(true);
+    setSlideImageSizeKB(null);
+    setSlideImageError(null);
+    setHeroSlideError(null);
+    setSlideModalOpen(true);
+  };
+
+  const handleOpenEditSlideModal = (slide: HeroSlide) => {
+    setSlideEditingId(slide.id);
+    setSlideTitle(slide.title);
+    setSlideBadge(slide.badge || '');
+    setSlideSubtitle(slide.subtitle || '');
+    setSlideCtaText(slide.cta_text || '');
+    setSlideCtaLink(slide.cta_link || '');
+    setSlideSecondaryCtaText(slide.secondary_cta_text || '');
+    setSlideSecondaryCtaLink(slide.secondary_cta_link || '');
+    setSlideImageUrl(slide.image_url);
+    setSlideDisplayOrder(slide.display_order);
+    setSlideIsActive(slide.is_active);
+    if (slide.image_url.startsWith('data:')) {
+      const approxBytes = Math.round((slide.image_url.length * 3) / 4);
+      setSlideImageSizeKB(Math.round(approxBytes / 1024));
+    } else {
+      setSlideImageSizeKB(null);
+    }
+    setSlideImageError(null);
+    setHeroSlideError(null);
+    setSlideModalOpen(true);
+  };
+
+  const handleSaveHeroSlide = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!slideTitle.trim()) {
+      setHeroSlideError('Please provide a title for the slide.');
+      return;
+    }
+    if (!slideImageUrl.trim()) {
+      setHeroSlideError('Please upload an image or provide an image path.');
+      return;
+    }
+
+    setHeroSlideSaving(true);
+    setHeroSlideError(null);
+
+    const payload = {
+      id: slideEditingId || undefined,
+      title: slideTitle.trim(),
+      badge: slideBadge.trim() || null,
+      subtitle: slideSubtitle.trim() || null,
+      cta_text: slideCtaText.trim() || null,
+      cta_link: slideCtaLink.trim() || null,
+      secondary_cta_text: slideSecondaryCtaText.trim() || null,
+      secondary_cta_link: slideSecondaryCtaLink.trim() || null,
+      image_url: slideImageUrl.trim(),
+      display_order: Number(slideDisplayOrder) || 1,
+      is_active: slideIsActive
+    };
+
+    try {
+      const res = await fetch('/api/hero-slides', {
+        method: slideEditingId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to save hero slide.');
+      }
+
+      setHeroSlideSuccess(
+        slideEditingId
+          ? 'Hero slide updated successfully!'
+          : 'New hero slide published successfully!'
+      );
+      setTimeout(() => setHeroSlideSuccess(null), 4000);
+      setSlideModalOpen(false);
+      await fetchHeroSlides();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error saving slide';
+      setHeroSlideError(msg);
+    } finally {
+      setHeroSlideSaving(false);
+    }
+  };
+
+  const handleDeleteHeroSlide = async (id: string) => {
+    if (!window.confirm('Are you sure you want to delete this hero slide? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/hero-slides?id=${id}`, {
+        method: 'DELETE'
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to delete hero slide.');
+      }
+
+      setHeroSlideSuccess('Hero slide deleted successfully.');
+      setTimeout(() => setHeroSlideSuccess(null), 3000);
+      setHeroSlides(prev => prev.filter(s => s.id !== id));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error deleting slide';
+      setHeroSlideError(msg);
+      setTimeout(() => setHeroSlideError(null), 4000);
+    }
   };
 
   // Handle Candidate Creation
@@ -570,19 +1216,47 @@ export default function AdminPage() {
 
     setIsSavingCourse(true);
     try {
+      const syllabusList = courseSyllabus
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
       const created = await createCourse({
         course_code: courseCode.trim(),
         title: courseTitle.trim(),
-        category: courseCategory,
-        description: courseDesc.trim()
+        category: courseCategory.trim() || 'STCW',
+        description: courseDesc.trim(),
+        stcw_ref: courseStcwRef.trim() || 'STCW Reg. VI/1',
+        duration_hours: Number(courseDurationHours) || 16,
+        icon_name: courseIconName || 'Anchor',
+        image_url: courseImageUrl.trim() || '/courses/stcw-survival.png',
+        is_featured: courseIsFeatured,
+        display_order: Number(courseDisplayOrder) || 0,
+        syllabus: syllabusList,
+        eligibility: courseEligibility.trim() || 'Valid Medical Fitness Certificate & Seafarer ID',
+        is_active: courseIsActive
       });
+
       setCourses([created, ...courses]);
+      fetchCategories();
       setCourseCode('');
       setCourseTitle('');
+      setCourseCategory('STCW');
       setCourseDesc('');
+      setCourseStcwRef('STCW Reg. VI/1');
+      setCourseDurationHours(16);
+      setCourseIconName('Anchor');
+      setCourseEligibility('Valid Medical Fitness Certificate & Seafarer ID');
+      setCourseSyllabus('');
+      setCourseDisplayOrder(0);
+      setCourseIsFeatured(true);
+      setCourseIsActive(true);
+      setCourseImageUrl('/courses/stcw-survival.png');
+      setCourseImageSizeKB(null);
       alert(`STCW course registered successfully: ${created.course_code}`);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error creating course:', err);
+      alert(`Failed to create course: ${err?.message || 'Unknown error'}`);
     } finally {
       setIsSavingCourse(false);
     }
@@ -591,10 +1265,26 @@ export default function AdminPage() {
   // Open Edit Course Modal
   const handleOpenEditCourse = (crs: CourseRecord) => {
     setEditingCourse(crs);
-    setEditCourseCode(crs.course_code);
-    setEditCourseTitle(crs.title);
+    setEditCourseCode(crs.course_code || '');
+    setEditCourseTitle(crs.title || '');
     setEditCourseCategory(crs.category || 'STCW');
     setEditCourseDesc(crs.description || '');
+    setEditCourseStcwRef(crs.stcw_ref || 'STCW Reg. VI/1');
+    setEditCourseDurationHours(crs.duration_hours ?? 16);
+    setEditCourseIconName(crs.icon_name || 'Anchor');
+    setEditCourseEligibility(crs.eligibility || 'Valid Medical Fitness Certificate & Seafarer ID');
+    const syllabusLines = Array.isArray(crs.syllabus)
+      ? crs.syllabus.join('\n')
+      : typeof crs.syllabus === 'string'
+      ? crs.syllabus
+      : '';
+    setEditCourseSyllabus(syllabusLines);
+    setEditCourseDisplayOrder(crs.display_order ?? 0);
+    setEditCourseIsFeatured(crs.is_featured !== false);
+    setEditCourseIsActive(crs.is_active !== false);
+    setEditCourseImageUrl(crs.image_url || '/courses/stcw-survival.png');
+    setEditCourseImageSizeKB(null);
+    setEditCourseImageError(null);
   };
 
   // Save Course Edits
@@ -604,20 +1294,47 @@ export default function AdminPage() {
 
     setIsUpdatingCourse(true);
     try {
+      const syllabusList = editCourseSyllabus
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
       const updated = await updateCourse(editingCourse.id, {
         course_code: editCourseCode.trim(),
         title: editCourseTitle.trim(),
         category: editCourseCategory.trim(),
-        description: editCourseDesc.trim()
+        description: editCourseDesc.trim(),
+        stcw_ref: editCourseStcwRef.trim() || 'STCW Reg. VI/1',
+        duration_hours: Number(editCourseDurationHours) || 16,
+        icon_name: editCourseIconName || 'Anchor',
+        image_url: editCourseImageUrl.trim() || '/courses/stcw-survival.png',
+        is_featured: editCourseIsFeatured,
+        display_order: Number(editCourseDisplayOrder) || 0,
+        syllabus: syllabusList,
+        eligibility: editCourseEligibility.trim() || 'Valid Medical Fitness Certificate & Seafarer ID',
+        is_active: editCourseIsActive
       });
 
       setCourses((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      fetchCategories();
       setEditingCourse(null);
     } catch (err: any) {
       console.error('Error updating course:', err);
       alert(`Failed to update course: ${err?.message || 'Unknown error'}`);
     } finally {
       setIsUpdatingCourse(false);
+    }
+  };
+
+  // Toggle Course Featured Status
+  const handleToggleCourseFeatured = async (crs: CourseRecord) => {
+    try {
+      const nextFeatured = crs.is_featured === false;
+      const updated = await updateCourse(crs.id, { is_featured: nextFeatured });
+      setCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, is_featured: nextFeatured } : c)));
+    } catch (err: any) {
+      console.error('Error toggling course featured status:', err);
+      alert(`Failed to update featured status: ${err?.message || 'Unknown error'}`);
     }
   };
 
@@ -648,12 +1365,167 @@ export default function AdminPage() {
         const remainingActive = courses.filter((c) => c.id !== deletingCourse.id && c.is_active !== false);
         if (remainingActive.length > 0) setQuickCourseId(remainingActive[0].id);
       }
+      fetchCategories();
       setDeletingCourse(null);
     } catch (err: any) {
       console.error('Error deleting course:', err);
       alert(`Failed to delete course: ${err?.message || 'Unknown error'}`);
     } finally {
       setIsDeletingCourse(false);
+    }
+  };
+
+  // Course Categories Handler Functions
+  const fetchCategories = async () => {
+    setLoadingCategories(true);
+    try {
+      const res = await fetch('/api/course-categories');
+      const data = await res.json();
+      if (data.success && Array.isArray(data.categories)) {
+        setCourseCategories(data.categories);
+        if (data.categories.length > 0 && (!courseCategory || courseCategory === 'STCW')) {
+          const activeFirst = data.categories.find((c: CourseCategory) => c.is_active);
+          if (activeFirst) {
+            setCourseCategory(activeFirst.name);
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching course categories:', err);
+    } finally {
+      setLoadingCategories(false);
+    }
+  };
+
+  const handleAddCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCatName.trim()) {
+      setCategoryError('Category name is required.');
+      return;
+    }
+    setIsAddingCategory(true);
+    setCategoryError(null);
+    setCategorySuccess(null);
+    try {
+      const res = await fetch('/api/course-categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newCatName.trim(),
+          description: newCatDesc.trim(),
+          display_order: Number(newCatDisplayOrder) || (courseCategories.length + 1),
+          is_active: newCatIsActive
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to create category.');
+      }
+      setCategorySuccess(`Category "${data.category?.name || newCatName}" created successfully!`);
+      setNewCatName('');
+      setNewCatDesc('');
+      setNewCatDisplayOrder(courseCategories.length + 2);
+      setNewCatIsActive(true);
+      await fetchCategories();
+      setTimeout(() => setCategorySuccess(null), 4000);
+    } catch (err: any) {
+      console.error('Add category error:', err);
+      setCategoryError(err?.message || 'Failed to create category.');
+    } finally {
+      setIsAddingCategory(false);
+    }
+  };
+
+  const handleOpenEditCategory = (cat: CourseCategory) => {
+    setEditingCategory(cat);
+    setEditCatName(cat.name);
+    setEditCatDesc(cat.description || '');
+    setEditCatDisplayOrder(cat.display_order ?? 0);
+    setEditCatIsActive(cat.is_active !== false);
+    setEditCategoryError(null);
+  };
+
+  const handleSaveEditCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCategory) return;
+    if (!editCatName.trim()) {
+      setEditCategoryError('Category name is required.');
+      return;
+    }
+    setIsSavingCategory(true);
+    setEditCategoryError(null);
+    try {
+      const res = await fetch(`/api/course-categories?id=${editingCategory.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: editCatName.trim(),
+          description: editCatDesc.trim(),
+          display_order: Number(editCatDisplayOrder) || 0,
+          is_active: editCatIsActive
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to update category.');
+      }
+      setEditingCategory(null);
+      await fetchCategories();
+    } catch (err: any) {
+      console.error('Update category error:', err);
+      setEditCategoryError(err?.message || 'Failed to update category.');
+    } finally {
+      setIsSavingCategory(false);
+    }
+  };
+
+  const handleToggleCategoryActive = async (cat: CourseCategory) => {
+    setTogglingCatId(cat.id);
+    try {
+      const res = await fetch(`/api/course-categories?id=${cat.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          is_active: !cat.is_active
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to toggle category status.');
+      }
+      await fetchCategories();
+    } catch (err: any) {
+      console.error('Toggle category status error:', err);
+      alert(`Could not toggle status: ${err?.message || 'Unknown error'}`);
+    } finally {
+      setTogglingCatId(null);
+    }
+  };
+
+  const handleOpenDeleteCategory = (cat: CourseCategory) => {
+    setDeletingCategory(cat);
+    setDeleteCategoryError(null);
+  };
+
+  const handleConfirmDeleteCategory = async () => {
+    if (!deletingCategory) return;
+    setIsDeletingCategory(true);
+    setDeleteCategoryError(null);
+    try {
+      const res = await fetch(`/api/course-categories?id=${deletingCategory.id}`, {
+        method: 'DELETE'
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to delete category.');
+      }
+      setDeletingCategory(null);
+      await fetchCategories();
+    } catch (err: any) {
+      console.error('Delete category error:', err);
+      setDeleteCategoryError(err?.message || 'Failed to delete category.');
+    } finally {
+      setIsDeletingCategory(false);
     }
   };
 
@@ -915,6 +1787,31 @@ export default function AdminPage() {
           >
             <BookOpen className="w-4 h-4" />
             Courses Management ({courses.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`px-5 py-3.5 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition-all cursor-pointer whitespace-nowrap ${activeTab === 'settings'
+              ? 'border-sky-400 text-sky-400 bg-sky-900/30'
+              : 'border-transparent text-slate-300 hover:text-white hover:bg-slate-800/40'
+              }`}
+          >
+            <SlidersHorizontal className="w-4 h-4 text-sky-400" />
+            Site & Branding Settings
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab('hero_slides');
+              if (heroSlides.length === 0) fetchHeroSlides();
+            }}
+            className={`px-5 py-3.5 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition-all cursor-pointer whitespace-nowrap ${activeTab === 'hero_slides'
+              ? 'border-amber-400 text-amber-300 bg-amber-950/40 font-extrabold shadow-inner'
+              : 'border-transparent text-slate-300 hover:text-white hover:bg-slate-800/40'
+              }`}
+          >
+            <ImageIcon className="w-4 h-4 text-amber-400" />
+            Hero Carousel ({heroSlides.length})
           </button>
         </div>
 
@@ -2043,224 +2940,1765 @@ export default function AdminPage() {
             })()}
 
             {/* TAB 4: COURSES MANAGEMENT */}
-            {activeTab === 'courses' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {/* Left Column: Register New Course Form */}
-                <div className="lg:col-span-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-                  <div className="border-b border-slate-100 pb-4">
-                    <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                      <BookPlus className="w-5 h-5 text-[#0088CC]" />
-                      Add STCW Course
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Register new maritime training course definitions directly to Supabase DB.
-                    </p>
-                  </div>
+            {activeTab === 'courses' && (() => {
+              const filteredCoursesList = courses.filter((crs) => {
+                const q = courseSearch.toLowerCase().trim();
+                const title = (crs.title || '').toLowerCase();
+                const code = (crs.course_code || '').toLowerCase();
+                const cat = (crs.category || '').toLowerCase();
+                const stcw = (crs.stcw_ref || '').toLowerCase();
 
-                  <form onSubmit={handleAddCourse} className="space-y-4 text-xs">
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">
-                        STCW Code <span className="text-rose-500">*</span>:
-                      </label>
-                      <input
-                        type="text"
-                        value={courseCode}
-                        onChange={(e) => setCourseCode(e.target.value)}
-                        placeholder="e.g. STCW III/5"
-                        required
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
-                      />
+                const matchesSearch =
+                  q === '' ||
+                  title.includes(q) ||
+                  code.includes(q) ||
+                  cat.includes(q) ||
+                  stcw.includes(q);
+
+                const matchesCategory =
+                  courseFilterCategory === 'all' ||
+                  cat === courseFilterCategory.toLowerCase() ||
+                  courseCategories.some(
+                    (c) =>
+                      (c.name.toLowerCase() === courseFilterCategory.toLowerCase() ||
+                        c.slug.toLowerCase() === courseFilterCategory.toLowerCase()) &&
+                      (cat === c.name.toLowerCase() ||
+                        cat === c.slug.toLowerCase() ||
+                        cat.includes(c.slug.toLowerCase()) ||
+                        c.slug.toLowerCase().includes(cat))
+                  );
+
+                const isActive = crs.is_active !== false;
+                const isFeatured = crs.is_featured !== false;
+
+                let matchesStatus = true;
+                if (courseFilterStatus === 'active') matchesStatus = isActive;
+                else if (courseFilterStatus === 'disabled') matchesStatus = !isActive;
+                else if (courseFilterStatus === 'featured') matchesStatus = isFeatured;
+
+                return matchesSearch && matchesCategory && matchesStatus;
+              });
+
+              const iconOptions = [
+                'Anchor',
+                'Flame',
+                'HeartPulse',
+                'Stethoscope',
+                'Lock',
+                'Compass',
+                'ShieldCheck'
+              ];
+
+              return (
+                <div className="space-y-6">
+                  {/* Courses & Categories Navigation Switcher */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 rounded-2xl bg-sky-50 text-[#0088CC] border border-sky-100">
+                        {courseSubTab === 'courses' ? <BookOpen className="w-5 h-5" /> : <Layers className="w-5 h-5" />}
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-black text-slate-900">
+                          {courseSubTab === 'courses' ? 'STCW Courses Management' : 'Course Categories Management'}
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          {courseSubTab === 'courses'
+                            ? 'Manage all maritime STCW training courses, syllabus, and dynamic details.'
+                            : 'Organize course categories, display ordering, and assignments without hardcoded typos.'}
+                        </p>
+                      </div>
                     </div>
 
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">
-                        Course Title <span className="text-rose-500">*</span>:
-                      </label>
-                      <input
-                        type="text"
-                        value={courseTitle}
-                        onChange={(e) => setCourseTitle(e.target.value)}
-                        placeholder="e.g. ABLE SEAFARER ENGINE"
-                        required
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold uppercase text-slate-900 focus:outline-none focus:border-[#0088CC]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Category:</label>
-                      <select
-                        value={courseCategory}
-                        onChange={(e) => setCourseCategory(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                    {/* Toggle Pills */}
+                    <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200 self-start sm:self-auto">
+                      <button
+                        type="button"
+                        onClick={() => setCourseSubTab('courses')}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                          courseSubTab === 'courses'
+                            ? 'bg-white text-[#0088CC] shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
                       >
-                        <option value="STCW">STCW Standard</option>
-                        <option value="STCW Engine">STCW Engine</option>
-                        <option value="STCW Deck">STCW Deck</option>
-                        <option value="STCW Firefighting">STCW Firefighting</option>
-                        <option value="STCW Survival">STCW Survival</option>
-                        <option value="STCW Security">STCW Security</option>
-                        <option value="STCW Medical">STCW Medical</option>
-                      </select>
-                    </div>
+                        <BookPlus className="w-4 h-4" />
+                        <span>Courses List</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] bg-sky-100 text-[#0088CC] font-black">
+                          {courses.length}
+                        </span>
+                      </button>
 
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Course Description:</label>
-                      <textarea
-                        rows={3}
-                        value={courseDesc}
-                        onChange={(e) => setCourseDesc(e.target.value)}
-                        placeholder="Detailed description of STCW regulations & competencies..."
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0088CC]"
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={isSavingCourse}
-                      className="w-full py-3.5 bg-[#0088CC] hover:bg-[#0077BB] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl cursor-pointer transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
-                    >
-                      {isSavingCourse ? (
-                        <>
-                          <RefreshCw className="w-4 h-4 animate-spin" />
-                          <span>Saving to Supabase...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="w-4 h-4" />
-                          <span>Add STCW Course</span>
-                        </>
-                      )}
-                    </button>
-                  </form>
-                </div>
-
-                {/* Right Column: Registered STCW Courses Table */}
-                <div className="lg:col-span-8 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-5">
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-100 pb-4">
-                    <div>
-                      <h2 className="text-lg font-black text-slate-900">Registered STCW Courses</h2>
-                      <p className="text-xs text-slate-500">
-                        Manage course definitions, toggle availability for certificate generation, or edit details.
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">
-                        {courses.filter((c) => c.is_active !== false).length} Active
-                      </span>
-                      <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-bold">
-                        {courses.filter((c) => c.is_active === false).length} Disabled
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setCourseSubTab('categories')}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                          courseSubTab === 'categories'
+                            ? 'bg-white text-[#0088CC] shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        <Layers className="w-4 h-4" />
+                        <span>Manage Categories</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-800 font-black">
+                          {courseCategories.length}
+                        </span>
+                      </button>
                     </div>
                   </div>
 
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 text-slate-700 font-extrabold uppercase text-[10px] tracking-wider border-b border-slate-200">
-                        <tr>
-                          <th className="p-3.5">Course Code</th>
-                          <th className="p-3.5">Course Title</th>
-                          <th className="p-3.5">Category</th>
-                          <th className="p-3.5">Status</th>
-                          <th className="p-3.5 text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 font-medium">
-                        {courses.length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="p-8 text-center text-slate-500">
-                              No courses found in database.
-                            </td>
-                          </tr>
-                        ) : (
-                          courses.map((crs) => {
-                            const isActive = crs.is_active !== false;
-                            const isToggling = togglingCourseId === crs.id;
+                  {courseSubTab === 'courses' ? (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                      {/* Left Column: Register New Course Form */}
+                      <div className="lg:col-span-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+                        <div className="border-b border-slate-100 pb-4">
+                          <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                            <BookPlus className="w-5 h-5 text-[#0088CC]" />
+                            Add Maritime Course
+                          </h2>
+                          <p className="text-xs text-slate-500 mt-1">
+                            Register dynamic STCW courses with client-side compressed WebP images and curriculum details.
+                          </p>
+                        </div>
 
-                            return (
-                              <tr key={crs.id} className={`hover:bg-slate-50/80 transition-colors ${!isActive ? 'bg-slate-50/50' : ''}`}>
-                                <td className="p-3.5 font-mono font-bold text-[#0088CC] whitespace-nowrap">
-                                  {crs.course_code}
-                                </td>
-                                <td className="p-3.5 font-bold text-slate-900">
-                                  {crs.title}
-                                  {crs.description && (
-                                    <span className="block text-[11px] font-normal text-slate-500 line-clamp-1 mt-0.5">
-                                      {crs.description}
+                        <form onSubmit={handleAddCourse} className="space-y-4 text-xs">
+                          {/* Code & Title */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block font-bold text-slate-700 mb-1">
+                                STCW Code <span className="text-rose-500">*</span>:
+                              </label>
+                              <input
+                                type="text"
+                                value={courseCode}
+                                onChange={(e) => setCourseCode(e.target.value)}
+                                placeholder="e.g. STCW VI/1-1"
+                                required
+                                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block font-bold text-slate-700 mb-1">
+                                Category:
+                              </label>
+                              <select
+                                value={courseCategory}
+                                onChange={(e) => setCourseCategory(e.target.value)}
+                                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                              >
+                                {courseCategories.length > 0 ? (
+                                  courseCategories
+                                    .filter((cat) => cat.is_active)
+                                    .map((cat) => (
+                                      <option key={cat.id} value={cat.name}>
+                                        {cat.name}
+                                      </option>
+                                    ))
+                                ) : (
+                                  <>
+                                    <option value="STCW Standard">STCW Standard</option>
+                                    <option value="Survival (BST)">Survival (BST)</option>
+                                    <option value="Firefighting">Firefighting</option>
+                                    <option value="First Aid & Medical">First Aid & Medical</option>
+                                    <option value="Maritime Security">Maritime Security</option>
+                                    <option value="Advanced Courses">Advanced Courses</option>
+                                    <option value="STCW Engine">STCW Engine</option>
+                                    <option value="STCW Deck">STCW Deck</option>
+                                    <option value="Offshore Survival">Offshore Survival</option>
+                                  </>
+                                )}
+                              </select>
+                            </div>
+                          </div>
+
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          Course Title <span className="text-rose-500">*</span>:
+                        </label>
+                        <input
+                          type="text"
+                          value={courseTitle}
+                          onChange={(e) => setCourseTitle(e.target.value)}
+                          placeholder="e.g. Personal Survival Techniques at Sea"
+                          required
+                          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                        />
+                      </div>
+
+                      {/* STCW Regulation & Duration */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">
+                            STCW Regulation:
+                          </label>
+                          <input
+                            type="text"
+                            value={courseStcwRef}
+                            onChange={(e) => setCourseStcwRef(e.target.value)}
+                            placeholder="e.g. Sección A-VI/1-1"
+                            className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">
+                            Duration (Hours):
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={courseDurationHours}
+                            onChange={(e) => setCourseDurationHours(Number(e.target.value) || 16)}
+                            className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Icon Selector */}
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1.5">
+                          Course Icon:
+                        </label>
+                        <div className="flex flex-wrap gap-1.5">
+                          {iconOptions.map((iconName) => (
+                            <button
+                              key={iconName}
+                              type="button"
+                              onClick={() => setCourseIconName(iconName)}
+                              className={`px-2.5 py-1.5 rounded-lg border flex items-center gap-1.5 transition-all cursor-pointer text-[11px] font-bold ${
+                                courseIconName === iconName
+                                  ? 'bg-[#0088CC] text-white border-[#0088CC] shadow-xs'
+                                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                              }`}
+                            >
+                              {renderCourseIconHelper(iconName, 'w-3.5 h-3.5')}
+                              <span>{iconName}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Client-Side Image Compression Uploader */}
+                      <div className="space-y-2 pt-1 border-t border-slate-100">
+                        <div className="flex items-center justify-between">
+                          <label className="block font-bold text-slate-700">
+                            Course Image (WebP Compressed):
+                          </label>
+                          {courseImageSizeKB !== null && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              ~{courseImageSizeKB} KB WebP
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                          <div className="w-16 h-12 rounded-lg bg-slate-200 overflow-hidden relative shrink-0 border border-slate-300">
+                            <img
+                              src={courseImageUrl || '/courses/stcw-survival.png'}
+                              alt="Course preview"
+                              className="w-full h-full object-cover"
+                            />
+                            {courseImageCompressing && (
+                              <div className="absolute inset-0 bg-slate-950/70 flex items-center justify-center">
+                                <RefreshCw className="w-4 h-4 text-white animate-spin" />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex-1 space-y-1">
+                            <input
+                              ref={courseImageInputRef}
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              onChange={(e) => handleCourseImageUpload(e, 'add')}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => courseImageInputRef.current?.click()}
+                              disabled={courseImageCompressing}
+                              className="px-3 py-1.5 bg-[#0088CC] hover:bg-[#0077BB] text-white rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+                            >
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>{courseImageCompressing ? 'Compressing...' : 'Upload & Compress Image'}</span>
+                            </button>
+                            <p className="text-[10px] text-slate-500">
+                              HTML5 Canvas auto-resizes to max 640px at 75% WebP quality.
+                            </p>
+                          </div>
+                        </div>
+
+                        {courseImageError && (
+                          <p className="text-[11px] text-rose-600 font-semibold">{courseImageError}</p>
+                        )}
+                      </div>
+
+                      {/* Description */}
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">Course Description:</label>
+                        <textarea
+                          rows={2}
+                          value={courseDesc}
+                          onChange={(e) => setCourseDesc(e.target.value)}
+                          placeholder="Comprehensive STCW course overview..."
+                          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                        />
+                      </div>
+
+                      {/* Eligibility */}
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">Eligibility & Prerequisites:</label>
+                        <input
+                          type="text"
+                          value={courseEligibility}
+                          onChange={(e) => setCourseEligibility(e.target.value)}
+                          placeholder="e.g. Valid Medical Fitness Certificate & Seafarer ID"
+                          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                        />
+                      </div>
+
+                      {/* Syllabus (one per line) */}
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          Syllabus / Modules <span className="text-slate-400 font-normal">(One topic per line)</span>:
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={courseSyllabus}
+                          onChange={(e) => setCourseSyllabus(e.target.value)}
+                          placeholder="Ship abandonment & muster stations&#10;Lifejacket & immersion suit donning&#10;Pyrotechnics & signaling"
+                          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                        />
+                      </div>
+
+                      {/* Display Order & Toggles */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center pt-2 border-t border-slate-100">
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Display Order:</label>
+                          <input
+                            type="number"
+                            value={courseDisplayOrder}
+                            onChange={(e) => setCourseDisplayOrder(Number(e.target.value) || 0)}
+                            className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-4">
+                          <input
+                            type="checkbox"
+                            id="add_course_is_featured"
+                            checked={courseIsFeatured}
+                            onChange={(e) => setCourseIsFeatured(e.target.checked)}
+                            className="w-4 h-4 text-[#0088CC] rounded focus:ring-0 cursor-pointer"
+                          />
+                          <label htmlFor="add_course_is_featured" className="font-bold text-slate-700 cursor-pointer select-none">
+                            Featured
+                          </label>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-4">
+                          <input
+                            type="checkbox"
+                            id="add_course_is_active"
+                            checked={courseIsActive}
+                            onChange={(e) => setCourseIsActive(e.target.checked)}
+                            className="w-4 h-4 text-[#0088CC] rounded focus:ring-0 cursor-pointer"
+                          />
+                          <label htmlFor="add_course_is_active" className="font-bold text-slate-700 cursor-pointer select-none">
+                            Active
+                          </label>
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isSavingCourse || courseImageCompressing}
+                        className="w-full py-3 bg-[#0088CC] hover:bg-[#0077BB] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl cursor-pointer transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+                      >
+                        {isSavingCourse ? (
+                          <>
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                            <span>Saving to Supabase...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-4 h-4" />
+                            <span>Add STCW Course</span>
+                          </>
+                        )}
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Right Column: Registered STCW Courses Table */}
+                  <div className="lg:col-span-8 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4">
+                      <div>
+                        <h2 className="text-lg font-black text-slate-900">Manage STCW Courses</h2>
+                        <p className="text-xs text-slate-500">
+                          Real-time Supabase catalogue powering the Home page, catalog grid, and certificate issuance.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="px-2.5 py-1 rounded-full bg-sky-100 text-[#0088CC] font-bold">
+                          {courses.length} Total
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">
+                          {courses.filter((c) => c.is_active !== false).length} Active
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold">
+                          {courses.filter((c) => c.is_featured !== false).length} Featured
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Filter and Search Bar */}
+                    <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+                      <div className="relative w-full sm:w-72">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                        <input
+                          type="text"
+                          value={courseSearch}
+                          onChange={(e) => setCourseSearch(e.target.value)}
+                          placeholder="Search code, title, category..."
+                          className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0088CC]"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2 w-full sm:w-auto">
+                        <select
+                          value={courseFilterCategory}
+                          onChange={(e) => setCourseFilterCategory(e.target.value)}
+                          className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0088CC]"
+                        >
+                          <option value="all">All Categories</option>
+                          {courseCategories.map((cat) => (
+                            <option key={cat.id} value={cat.name}>
+                              {cat.name}
+                            </option>
+                          ))}
+                        </select>
+
+                        <div className="flex rounded-xl bg-slate-100 p-1 text-[11px] font-bold text-slate-600 border border-slate-200">
+                          {(['all', 'active', 'featured', 'disabled'] as const).map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => setCourseFilterStatus(st)}
+                              className={`px-2.5 py-1 rounded-lg uppercase tracking-wider transition-all cursor-pointer ${
+                                courseFilterStatus === st
+                                  ? 'bg-white text-[#0088CC] shadow-xs'
+                                  : 'hover:text-slate-900'
+                              }`}
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Table */}
+                    <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-slate-50 text-slate-700 font-extrabold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                          <tr>
+                            <th className="p-3">Course</th>
+                            <th className="p-3">Category</th>
+                            <th className="p-3">Duration</th>
+                            <th className="p-3 text-center">Featured</th>
+                            <th className="p-3 text-center">Status</th>
+                            <th className="p-3 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 font-medium">
+                          {filteredCoursesList.length === 0 ? (
+                            <tr>
+                              <td colSpan={6} className="p-8 text-center text-slate-500">
+                                No courses found matching criteria.
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredCoursesList.map((crs) => {
+                              const isActive = crs.is_active !== false;
+                              const isFeatured = crs.is_featured !== false;
+                              const isToggling = togglingCourseId === crs.id;
+                              const imgPath = crs.image_url || '/courses/stcw-survival.png';
+
+                              return (
+                                <tr
+                                  key={crs.id}
+                                  className={`hover:bg-slate-50/80 transition-colors ${
+                                    !isActive ? 'bg-slate-50/50 opacity-75' : ''
+                                  }`}
+                                >
+                                  {/* Thumbnail, Code & Title */}
+                                  <td className="p-3">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-11 h-11 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 shadow-xs">
+                                        <img
+                                          src={imgPath}
+                                          alt={crs.title}
+                                          className="w-full h-full object-cover"
+                                          onError={(e) => {
+                                            (e.currentTarget as HTMLImageElement).src = '/courses/stcw-survival.png';
+                                          }}
+                                        />
+                                      </div>
+                                      <div>
+                                        <span className="font-mono font-bold text-[#0088CC] text-xs block">
+                                          {crs.course_code}
+                                        </span>
+                                        <span className="font-bold text-slate-900 block leading-tight">
+                                          {typeof crs.title === 'string' ? crs.title : ((crs.title as any)?.en || (crs.title as any)?.es || '')}
+                                        </span>
+                                        <span className="text-[11px] text-slate-500 font-mono">
+                                          {crs.stcw_ref || 'STCW Reg. VI/1'}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </td>
+
+                                  {/* Category & Icon */}
+                                  <td className="p-3 whitespace-nowrap">
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 text-[10px] font-bold border border-sky-200">
+                                      {renderCourseIconHelper(crs.icon_name, 'w-3 h-3')}
+                                      <span>{crs.category || 'STCW'}</span>
                                     </span>
-                                  )}
-                                </td>
-                                <td className="p-3.5 whitespace-nowrap">
-                                  <span className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 text-[10px] font-bold border border-sky-200 inline-block">
-                                    {crs.category || 'STCW'}
-                                  </span>
-                                </td>
-                                <td className="p-3.5 whitespace-nowrap">
-                                  <span
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${isActive
-                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                      : 'bg-slate-200 text-slate-700 border border-slate-300'
+                                  </td>
+
+                                  {/* Duration */}
+                                  <td className="p-3 whitespace-nowrap text-slate-700 font-semibold">
+                                    <span className="flex items-center gap-1">
+                                      <Clock className="w-3.5 h-3.5 text-[#0088CC]" />
+                                      {crs.duration_hours || 16} hrs
+                                    </span>
+                                  </td>
+
+                                  {/* Featured Toggle */}
+                                  <td className="p-3 text-center whitespace-nowrap">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleCourseFeatured(crs)}
+                                      title={isFeatured ? 'Featured on Home - Click to unfeature' : 'Click to feature on Home'}
+                                      className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                                        isFeatured
+                                          ? 'bg-amber-50 text-amber-600 border-amber-300 hover:bg-amber-100'
+                                          : 'bg-slate-100 text-slate-400 border-slate-200 hover:text-slate-600'
                                       }`}
-                                  >
-                                    <span
-                                      className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-600 animate-pulse' : 'bg-slate-500'
-                                        }`}
-                                    />
-                                    {isActive ? 'Active' : 'Disabled'}
-                                  </span>
-                                </td>
-                                <td className="p-3.5 text-right whitespace-nowrap">
-                                  <div className="inline-flex items-center gap-1.5">
-                                    {/* Disable / Enable Toggle Switch */}
+                                    >
+                                      <Star className={`w-4 h-4 ${isFeatured ? 'fill-amber-500' : ''}`} />
+                                    </button>
+                                  </td>
+
+                                  {/* Status Active/Disabled Toggle */}
+                                  <td className="p-3 text-center whitespace-nowrap">
                                     <button
                                       type="button"
                                       onClick={() => handleToggleCourseStatus(crs)}
                                       disabled={isToggling}
-                                      title={isActive ? 'Disable course for certificate issuance' : 'Enable course'}
-                                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1 transition-all cursor-pointer ${isActive
-                                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
-                                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
-                                        }`}
+                                      title={isActive ? 'Disable course' : 'Enable course'}
+                                      className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border flex items-center gap-1 mx-auto transition-all cursor-pointer ${
+                                        isActive
+                                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                          : 'bg-slate-200 text-slate-700 border-slate-300'
+                                      }`}
                                     >
                                       {isToggling ? (
-                                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                        <RefreshCw className="w-3 h-3 animate-spin" />
                                       ) : isActive ? (
-                                        <ToggleRight className="w-4 h-4 text-emerald-600" />
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                                       ) : (
-                                        <ToggleLeft className="w-4 h-4 text-slate-400" />
+                                        <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
                                       )}
-                                      <span>{isActive ? 'Disable' : 'Enable'}</span>
+                                      <span>{isActive ? 'Active' : 'Disabled'}</span>
                                     </button>
+                                  </td>
 
-                                    {/* Edit Button */}
-                                    <button
-                                      type="button"
-                                      onClick={() => handleOpenEditCourse(crs)}
-                                      title="Edit course details"
-                                      className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0088CC] font-bold border border-sky-200 cursor-pointer transition-all"
-                                    >
-                                      <Pencil className="w-3.5 h-3.5" />
-                                    </button>
+                                  {/* Actions */}
+                                  <td className="p-3 text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center gap-1.5">
+                                      {/* Edit Button */}
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenEditCourse(crs)}
+                                        title="Edit course details"
+                                        className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0088CC] font-bold border border-sky-200 cursor-pointer transition-all"
+                                      >
+                                        <Pencil className="w-3.5 h-3.5" />
+                                      </button>
 
-                                    {/* Delete Button */}
-                                    <button
-                                      type="button"
-                                      onClick={() => setDeletingCourse(crs)}
-                                      title="Delete course from database"
-                                      className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold border border-rose-200 cursor-pointer transition-all"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })
-                        )}
-                      </tbody>
-                    </table>
+                                      {/* Delete Button */}
+                                      <button
+                                        type="button"
+                                        onClick={() => setDeletingCourse(crs)}
+                                        title="Delete course from database"
+                                        className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold border border-rose-200 cursor-pointer transition-all"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
+                  ) : (
+                    /* Course Categories Management Sub-View */
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                      {/* Left Column: Add New Category Form */}
+                      <div className="lg:col-span-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+                        <div className="border-b border-slate-100 pb-4">
+                          <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                            <Plus className="w-5 h-5 text-[#0088CC]" />
+                            Add New Category
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-1">
+                            Define a dedicated maritime course category with auto-generated slug and display order.
+                          </p>
+                        </div>
+
+                        {categoryError && (
+                          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs flex items-center gap-2">
+                            <AlertTriangle className="w-4 h-4 shrink-0" />
+                            <span>{categoryError}</span>
+                          </div>
+                        )}
+
+                        {categorySuccess && (
+                          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl text-xs flex items-center gap-2">
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                            <span>{categorySuccess}</span>
+                          </div>
+                        )}
+
+                        <form onSubmit={handleAddCategory} className="space-y-4 text-xs">
+                          <div>
+                            <label className="block font-bold text-slate-700 mb-1">
+                              Category Name <span className="text-rose-500">*</span>:
+                            </label>
+                            <input
+                              type="text"
+                              value={newCatName}
+                              onChange={(e) => setNewCatName(e.target.value)}
+                              placeholder="e.g. Offshore Survival"
+                              required
+                              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block font-bold text-slate-700 mb-1">
+                              Description (Optional):
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={newCatDesc}
+                              onChange={(e) => setNewCatDesc(e.target.value)}
+                              placeholder="Brief description of the course category..."
+                              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block font-bold text-slate-700 mb-1">
+                                Display Order:
+                              </label>
+                              <input
+                                type="number"
+                                value={newCatDisplayOrder}
+                                onChange={(e) => setNewCatDisplayOrder(Number(e.target.value) || 0)}
+                                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block font-bold text-slate-700 mb-1">
+                                Status:
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => setNewCatIsActive(!newCatIsActive)}
+                                className={`w-full px-3.5 py-2 rounded-xl font-bold flex items-center justify-between border cursor-pointer transition-all ${
+                                  newCatIsActive
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                    : 'bg-slate-100 border-slate-200 text-slate-500'
+                                }`}
+                              >
+                                <span>{newCatIsActive ? 'Active' : 'Disabled'}</span>
+                                {newCatIsActive ? (
+                                  <ToggleRight className="w-5 h-5 text-emerald-600" />
+                                ) : (
+                                  <ToggleLeft className="w-5 h-5 text-slate-400" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={isAddingCategory}
+                            className="w-full py-3 bg-[#0088CC] hover:bg-[#0077BB] text-white rounded-xl font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all disabled:opacity-50 mt-2"
+                          >
+                            {isAddingCategory ? (
+                              <>
+                                <RefreshCw className="w-4 h-4 animate-spin" />
+                                <span>Creating Category...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="w-4 h-4" />
+                                <span>Save Category</span>
+                              </>
+                            )}
+                          </button>
+                        </form>
+                      </div>
+
+                      {/* Right Column: Categories Table */}
+                      <div className="lg:col-span-8 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                          <div>
+                            <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                              <Layers className="w-5 h-5 text-[#0088CC]" />
+                              All Course Categories ({courseCategories.length})
+                            </h3>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Dynamic categories stored in Supabase with assigned course tracking.
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => fetchCategories()}
+                            disabled={loadingCategories}
+                            className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-all"
+                          >
+                            <RefreshCw className={`w-3.5 h-3.5 ${loadingCategories ? 'animate-spin' : ''}`} />
+                            <span>Refresh</span>
+                          </button>
+                        </div>
+
+                        {/* Table */}
+                        <div className="overflow-x-auto border border-slate-100 rounded-2xl">
+                          <table className="w-full text-left text-xs text-slate-600">
+                            <thead className="bg-slate-50 text-slate-700 font-bold uppercase tracking-wider border-b border-slate-200">
+                              <tr>
+                                <th className="p-3 w-12 text-center">#</th>
+                                <th className="p-3">Category Name</th>
+                                <th className="p-3">Slug</th>
+                                <th className="p-3">Description</th>
+                                <th className="p-3 text-center">Assigned Courses</th>
+                                <th className="p-3 text-center">Status</th>
+                                <th className="p-3 text-right">Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {courseCategories.length === 0 ? (
+                                <tr>
+                                  <td colSpan={7} className="p-8 text-center text-slate-400">
+                                    No categories found. Add your first category using the form on the left.
+                                  </td>
+                                </tr>
+                              ) : (
+                                courseCategories.map((cat, idx) => (
+                                  <tr key={cat.id || idx} className="hover:bg-slate-50/70 transition-colors">
+                                    <td className="p-3 text-center font-bold text-slate-400">
+                                      {cat.display_order ?? idx + 1}
+                                    </td>
+                                    <td className="p-3">
+                                      <span className="font-bold text-slate-900 block">{cat.name}</span>
+                                    </td>
+                                    <td className="p-3 font-mono text-[11px] text-slate-500">
+                                      <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200">
+                                        {cat.slug}
+                                      </span>
+                                    </td>
+                                    <td className="p-3 text-slate-500 max-w-xs truncate">
+                                      {cat.description || '—'}
+                                    </td>
+                                    <td className="p-3 text-center">
+                                      <span
+                                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-black border ${
+                                          (cat.course_count ?? 0) > 0
+                                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                            : 'bg-slate-100 text-slate-500 border-slate-200'
+                                        }`}
+                                      >
+                                        {cat.course_count ?? 0} {cat.course_count === 1 ? 'Course' : 'Courses'}
+                                      </span>
+                                    </td>
+                                    <td className="p-3 text-center">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleCategoryActive(cat)}
+                                        disabled={togglingCatId === cat.id}
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-all ${
+                                          cat.is_active
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                            : 'bg-slate-100 text-slate-400 border-slate-200 hover:bg-slate-200'
+                                        }`}
+                                        title="Click to toggle status"
+                                      >
+                                        {cat.is_active ? (
+                                          <>
+                                            <Check className="w-3 h-3" />
+                                            <span>Active</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <X className="w-3 h-3" />
+                                            <span>Disabled</span>
+                                          </>
+                                        )}
+                                      </button>
+                                    </td>
+                                    <td className="p-3 text-right whitespace-nowrap">
+                                      <div className="flex items-center justify-end gap-1.5">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleOpenEditCategory(cat)}
+                                          className="p-1.5 rounded-lg bg-sky-50 text-[#0088CC] hover:bg-sky-100 transition-colors cursor-pointer"
+                                          title="Edit Category"
+                                        >
+                                          <Pencil className="w-3.5 h-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleOpenDeleteCategory(cat)}
+                                          className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer"
+                                          title="Delete Category"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                ))
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* SITE & BRANDING SETTINGS TAB */}
+            {activeTab === 'settings' && (
+              <div className="space-y-8 animate-in fade-in duration-300">
+                {/* Header Banner */}
+                <div className="bg-gradient-to-r from-[#002B49] via-[#003B63] to-[#002B49] p-6 sm:p-8 rounded-3xl text-white shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 text-sky-400 text-xs font-bold uppercase tracking-widest mb-1">
+                      <SlidersHorizontal className="w-4 h-4" />
+                      Global Organization Configuration
+                    </div>
+                    <h2 className="text-xl sm:text-2xl font-black tracking-tight">
+                      Site & Branding Settings
+                    </h2>
+                    <p className="text-xs text-sky-200 mt-1 max-w-2xl">
+                      Manage institution naming, top-bar announcements, contact channels, campus address, and footer metadata. All changes persist in Supabase and reflect live across the entire website.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await refreshSettings();
+                        setSettingsSavedMessage('Refreshed site settings from Supabase.');
+                        setTimeout(() => setSettingsSavedMessage(null), 3000);
+                      }}
+                      className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-all border border-white/20 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Refresh
+                    </button>
+                  </div>
+                </div>
+
+                {/* Success / Error Messages */}
+                {settingsSavedMessage && (
+                  <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 text-xs flex items-center gap-2.5 shadow-sm">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <span className="font-semibold">{settingsSavedMessage}</span>
+                  </div>
+                )}
+                {settingsErrorMessage && (
+                  <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-700 text-xs flex items-center gap-2.5 shadow-sm">
+                    <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                    <span className="font-semibold">{settingsErrorMessage}</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                  {/* Form Left Column */}
+                  <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+                    <form onSubmit={handleSaveBrandingSettings} className="space-y-5">
+                      {/* Logo & Visual Branding Section */}
+                      <div className="border-b border-slate-100 pb-5">
+                        <div className="flex items-center justify-between mb-1">
+                          <h3 className="text-sm font-bold uppercase tracking-wider text-[#002B49] flex items-center gap-2">
+                            <ImageIcon className="w-4 h-4 text-[#0088CC]" />
+                            Institution & Website Logo
+                          </h3>
+                          {brandingForm.logo_url && brandingForm.logo_url !== '/ctc-logo.png' ? (
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              Custom Logo Active
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                              Default Logo (/ctc-logo.png)
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500">
+                          Upload your organization insignia or logo. It is automatically resized and compressed client-side (max 250×250px) and stored directly in the database.
+                        </p>
+
+                        <div className="mt-4 flex flex-col sm:flex-row items-center sm:items-stretch gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                          {/* Live Preview Box */}
+                          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-slate-200/90 shadow-xs shrink-0 w-32 h-32 relative group">
+                            <img
+                              src={brandingForm.logo_url || '/ctc-logo.png'}
+                              alt="Live Logo Preview"
+                              className="w-full h-full object-contain aspect-square transition-transform group-hover:scale-105"
+                            />
+                            <div className="absolute -bottom-2 bg-slate-900 text-white text-[9px] font-mono px-2 py-0.5 rounded shadow">
+                              Live Preview
+                            </div>
+                          </div>
+
+                          {/* Upload Actions & Controls */}
+                          <div className="flex-1 flex flex-col justify-between space-y-3 min-w-0 w-full">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <input
+                                  ref={logoInputRef}
+                                  type="file"
+                                  id="logo-file-input"
+                                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                  className="hidden"
+                                  onChange={handleLogoFileChange}
+                                  disabled={logoUploading}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => logoInputRef.current?.click()}
+                                  disabled={logoUploading}
+                                  className="px-4 py-2.5 bg-[#0088CC] hover:bg-[#0077BB] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
+                                >
+                                  <Upload className="w-4 h-4" />
+                                  <span>{logoUploading ? 'Compressing...' : 'Upload New Logo'}</span>
+                                </button>
+
+                                {brandingForm.logo_url && brandingForm.logo_url !== '/ctc-logo.png' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setBrandingForm(prev => ({ ...prev, logo_url: '/ctc-logo.png' }))}
+                                    className="px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200 rounded-xl transition-all cursor-pointer"
+                                  >
+                                    Reset to Default
+                                  </button>
+                                )}
+                              </div>
+                              {logoError && <p className="text-[11px] text-rose-600 font-semibold mt-1">{logoError}</p>}
+                              {logoInfo && <p className="text-[11px] text-emerald-600 font-semibold mt-1">{logoInfo}</p>}
+                            </div>
+                            <p className="text-[11px] text-slate-500">
+                              Supported formats: PNG, JPG, WebP, SVG. Stored directly as compact WebP base64.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Institution Full Name */}
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                          Company / Academy Full Legal Name *
+                        </label>
+                        <input
+                          type="text"
+                          value={brandingForm.company_name}
+                          onChange={(e) => setBrandingForm(prev => ({ ...prev, company_name: e.target.value }))}
+                          required
+                          className="w-full px-4 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none font-semibold text-slate-800"
+                        />
+                      </div>
+
+                      {/* Short Name & Top-Bar Tagline */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                            Short Name / Abbreviation *
+                          </label>
+                          <input
+                            type="text"
+                            value={brandingForm.short_name}
+                            onChange={(e) => setBrandingForm(prev => ({ ...prev, short_name: e.target.value }))}
+                            required
+                            className="w-full px-4 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none font-bold text-slate-800"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                            Top-Bar Announcement Tagline
+                          </label>
+                          <input
+                            type="text"
+                            value={brandingForm.top_bar_tagline}
+                            onChange={(e) => setBrandingForm(prev => ({ ...prev, top_bar_tagline: e.target.value }))}
+                            className="w-full px-4 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none text-slate-800"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Contact Channels: Email & Phone */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 flex items-center gap-1.5">
+                            <Mail className="w-3.5 h-3.5 text-[#0088CC]" />
+                            Official Contact Email *
+                          </label>
+                          <input
+                            type="email"
+                            value={brandingForm.contact_email}
+                            onChange={(e) => setBrandingForm(prev => ({ ...prev, contact_email: e.target.value }))}
+                            required
+                            className="w-full px-4 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none font-mono text-slate-800"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 flex items-center gap-1.5">
+                            <Phone className="w-3.5 h-3.5 text-[#0088CC]" />
+                            Official Phone Number *
+                          </label>
+                          <input
+                            type="text"
+                            value={brandingForm.contact_phone}
+                            onChange={(e) => setBrandingForm(prev => ({ ...prev, contact_phone: e.target.value }))}
+                            required
+                            className="w-full px-4 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none font-mono text-slate-800"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Campus Address */}
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-[#0088CC]" />
+                          Campus Physical Address *
+                        </label>
+                        <input
+                          type="text"
+                          value={brandingForm.address}
+                          onChange={(e) => setBrandingForm(prev => ({ ...prev, address: e.target.value }))}
+                          required
+                          className="w-full px-4 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none text-slate-800"
+                        />
+                      </div>
+
+                      {/* Footer Description */}
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                          Footer Organization Summary Description *
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={brandingForm.footer_description}
+                          onChange={(e) => setBrandingForm(prev => ({ ...prev, footer_description: e.target.value }))}
+                          required
+                          className="w-full px-4 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none text-slate-800"
+                        />
+                      </div>
+
+                      {/* Submit Button */}
+                      <div className="pt-2">
+                        <button
+                          type="submit"
+                          disabled={savingSettings}
+                          className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-[#0088CC] to-sky-500 hover:from-[#0077BB] hover:to-sky-600 text-white text-xs font-bold uppercase tracking-wider transition-all shadow-md shadow-sky-500/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                        >
+                          {savingSettings ? (
+                            <>
+                              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                              <span>Saving to Database...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Save className="w-4 h-4" />
+                              <span>Save Branding Settings</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  {/* Previews Right Column */}
+                  <div className="lg:col-span-5 space-y-6">
+                    {/* Header Preview Card */}
+                    <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#002B49] flex items-center gap-2">
+                          <Eye className="w-4 h-4 text-[#0088CC]" />
+                          Live Header Preview
+                        </span>
+                      </div>
+
+                      {/* Simulated Top Bar */}
+                      <div className="rounded-xl overflow-hidden border border-slate-200 shadow-xs">
+                        <div className="bg-[#001D33] px-3 py-1.5 text-slate-300 text-[10px] flex items-center justify-between">
+                          <span className="truncate">{brandingForm.top_bar_tagline || 'Announcement Tagline'}</span>
+                          <span className="font-mono text-sky-400 shrink-0 ml-2">{brandingForm.contact_phone}</span>
+                        </div>
+                        {/* Simulated Main Nav */}
+                        <div className="bg-white p-3 flex items-center justify-between border-t border-slate-100">
+                          <div className="flex items-center space-x-2.5">
+                            <img
+                              src={brandingForm.logo_url || '/ctc-logo.png'}
+                              alt="Header Logo Preview"
+                              className="w-8 h-8 object-contain"
+                            />
+                            <div>
+                              <span className="text-xs font-bold text-[#002B49] block leading-tight">
+                                {brandingForm.short_name} <span className="text-[#0088CC] font-normal">Training</span>
+                              </span>
+                              <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider line-clamp-1">
+                                {brandingForm.company_name || 'Company Name'}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="text-[10px] font-bold text-[#0088CC] bg-sky-50 px-2.5 py-1 rounded-md border border-sky-100">
+                            Verify
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer Simulation Card */}
+                    <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#002B49] flex items-center gap-2">
+                          <Eye className="w-4 h-4 text-emerald-600" />
+                          Live Footer Preview
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl overflow-hidden border border-slate-800 bg-[#001D33] p-4 text-slate-300 text-xs space-y-3">
+                        <div className="flex items-center space-x-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/10 p-1 flex items-center justify-center shrink-0">
+                            <img
+                              src={brandingForm.logo_url || '/ctc-logo.png'}
+                              alt="Footer Logo Preview"
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+                          <div>
+                            <span className="text-sm font-bold text-white block leading-tight">
+                              {brandingForm.short_name} <span className="text-sky-400 font-normal">Training</span>
+                            </span>
+                            <p className="text-[9px] text-slate-400 uppercase font-semibold">
+                              {brandingForm.company_name}
+                            </p>
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-slate-400 leading-relaxed border-t border-slate-800 pt-2">
+                          {brandingForm.footer_description}
+                        </p>
+                        <div className="pt-2 border-t border-slate-800 space-y-1.5 text-[11px]">
+                          <div className="flex items-start gap-2 text-slate-300">
+                            <MapPin className="w-3.5 h-3.5 text-[#0088CC] shrink-0 mt-0.5" />
+                            <span>{brandingForm.address}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-slate-300">
+                            <Phone className="w-3.5 h-3.5 text-[#0088CC] shrink-0" />
+                            <span>{brandingForm.contact_phone}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-slate-300">
+                            <Mail className="w-3.5 h-3.5 text-[#0088CC] shrink-0" />
+                            <span>{brandingForm.contact_email}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* HERO CAROUSEL MANAGEMENT TAB */}
+            {activeTab === 'hero_slides' && (
+              <div className="space-y-8 animate-in fade-in duration-300">
+                {/* Header Banner */}
+                <div className="bg-gradient-to-r from-[#002B49] via-[#003B63] to-[#002B49] p-6 sm:p-8 rounded-3xl text-white shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-widest mb-1">
+                      <ImageIcon className="w-4 h-4" />
+                      Home Page Hero Banners & Slides
+                    </div>
+                    <h2 className="text-xl sm:text-2xl font-black tracking-tight">
+                      Hero Carousel Management
+                    </h2>
+                    <p className="text-xs text-sky-200 mt-1 max-w-2xl">
+                      Manage home page hero banner slides, titles, badges, and call-to-action buttons. Upload and compress banner images client-side without consuming Supabase Storage buckets.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={fetchHeroSlides}
+                      disabled={loadingHeroSlides}
+                      className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-all border border-white/20 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${loadingHeroSlides ? 'animate-spin' : ''}`} />
+                      Refresh
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleOpenAddSlideModal}
+                      className="px-4 py-2 bg-gradient-to-r from-[#0088CC] to-sky-500 hover:from-[#0077BB] hover:to-sky-600 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-sky-500/20 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Add Slide
+                    </button>
+                  </div>
+                </div>
+
+                {/* Success / Error Messages */}
+                {heroSlideSuccess && (
+                  <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 text-xs flex items-center gap-2.5 shadow-sm">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <span className="font-semibold">{heroSlideSuccess}</span>
+                  </div>
+                )}
+                {heroSlideError && (
+                  <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-700 text-xs flex items-center gap-2.5 shadow-sm">
+                    <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                    <span className="font-semibold">{heroSlideError}</span>
+                  </div>
+                )}
+
+                {/* Metrics / Overview Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-sky-50 text-[#0088CC] flex items-center justify-center font-black text-xl shrink-0 border border-sky-100">
+                      {heroSlides.length}
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Slides</div>
+                      <div className="text-sm font-black text-[#002B49] mt-0.5">Configured in Database</div>
+                    </div>
+                  </div>
+
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-black text-xl shrink-0 border border-emerald-100">
+                      {heroSlides.filter(s => s.is_active).length}
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Live Active</div>
+                      <div className="text-sm font-black text-emerald-700 mt-0.5">Visible on Home Page</div>
+                    </div>
+                  </div>
+
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100">
+                      <Sparkles className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Storage Optimization</div>
+                      <div className="text-xs font-semibold text-slate-700 mt-0.5">WebP 0.72 Base64 (0 Buckets Used)</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Slides List */}
+                <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-base font-black text-[#002B49]">Carousel Slides Order & Display</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Slides are shown on the home page in ascending order of their display sequence. Use the arrow buttons to reorder.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleOpenAddSlideModal}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0088CC] hover:bg-[#0077BB] text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add New Slide
+                    </button>
+                  </div>
+
+                  {loadingHeroSlides ? (
+                    <div className="p-12 text-center text-slate-500 text-xs flex flex-col items-center gap-3">
+                      <div className="w-8 h-8 border-3 border-[#0088CC] border-t-transparent rounded-full animate-spin" />
+                      Loading hero slides...
+                    </div>
+                  ) : heroSlides.length === 0 ? (
+                    <div className="p-12 text-center text-slate-500 space-y-3">
+                      <ImageIcon className="w-12 h-12 text-slate-300 mx-auto" />
+                      <p className="text-sm font-bold text-slate-700">No Hero Slides Found</p>
+                      <p className="text-xs text-slate-400 max-w-md mx-auto">
+                        Add a slide or run the database migration to seed the default home page banners.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleOpenAddSlideModal}
+                        className="px-4 py-2 bg-[#0088CC] text-white rounded-xl text-xs font-bold cursor-pointer"
+                      >
+                        + Add First Slide
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-100">
+                      {heroSlides.map((slide, idx) => {
+                        const isBase64 = typeof slide.image_url === 'string' && slide.image_url.startsWith('data:');
+                        const approxKB = isBase64 ? Math.round((slide.image_url.length * 3) / 4 / 1024) : null;
+
+                        return (
+                          <div
+                            key={slide.id}
+                            className={`p-5 sm:p-6 transition-colors flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-6 ${
+                              !slide.is_active ? 'bg-slate-50/70 opacity-75' : 'hover:bg-slate-50/50'
+                            }`}
+                          >
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 min-w-0 flex-1">
+                              {/* Reorder Arrows & Order Badge */}
+                              <div className="flex sm:flex-col items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleReorderSlide(idx, 'up')}
+                                  disabled={idx === 0}
+                                  title="Move slide up"
+                                  className="p-1 rounded hover:bg-slate-200 text-slate-600 disabled:opacity-25 disabled:hover:bg-transparent cursor-pointer"
+                                >
+                                  <ChevronUp className="w-4 h-4" />
+                                </button>
+                                <span className="w-7 h-7 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold flex items-center justify-center">
+                                  #{slide.display_order ?? idx + 1}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleReorderSlide(idx, 'down')}
+                                  disabled={idx === heroSlides.length - 1}
+                                  title="Move slide down"
+                                  className="p-1 rounded hover:bg-slate-200 text-slate-600 disabled:opacity-25 disabled:hover:bg-transparent cursor-pointer"
+                                >
+                                  <ChevronDown className="w-4 h-4" />
+                                </button>
+                              </div>
+
+                              {/* Thumbnail Preview */}
+                              <div className="w-36 sm:w-44 h-24 rounded-xl overflow-hidden bg-slate-900 border border-slate-200/80 shadow-xs relative shrink-0 group">
+                                <img
+                                  src={slide.image_url}
+                                  alt={slide.title}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                                <div className="absolute bottom-1 right-1 bg-slate-900/80 backdrop-blur-xs text-white text-[9px] font-mono px-1.5 py-0.5 rounded">
+                                  {isBase64 ? `${approxKB} KB WebP` : 'Static Asset'}
+                                </div>
+                              </div>
+
+                              {/* Slide Information */}
+                              <div className="space-y-1 min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {slide.badge && (
+                                    <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0088CC] border border-sky-200">
+                                      {slide.badge}
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
+                                      slide.is_active
+                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                                    }`}
+                                  >
+                                    {slide.is_active ? 'Active' : 'Inactive'}
+                                  </span>
+                                </div>
+
+                                <h4 className="text-sm font-black text-[#002B49] truncate">
+                                  {slide.title}
+                                </h4>
+
+                                {slide.subtitle && (
+                                  <p className="text-xs text-slate-500 line-clamp-1 max-w-xl">
+                                    {slide.subtitle}
+                                  </p>
+                                )}
+
+                                {/* Call to action details */}
+                                <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-600">
+                                  {slide.cta_text && (
+                                    <span className="inline-flex items-center gap-1 font-medium bg-slate-100 px-2 py-0.5 rounded text-slate-700">
+                                      CTA: <strong>{slide.cta_text}</strong> &rarr; <span className="font-mono text-slate-500">{slide.cta_link || '/courses'}</span>
+                                    </span>
+                                  )}
+                                  {slide.secondary_cta_text && (
+                                    <span className="inline-flex items-center gap-1 font-medium bg-slate-100 px-2 py-0.5 rounded text-slate-700">
+                                      Secondary: <strong>{slide.secondary_cta_text}</strong> &rarr; <span className="font-mono text-slate-500">{slide.secondary_cta_link || '/verify'}</span>
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Actions Column */}
+                            <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSlideActive(slide)}
+                                title={slide.is_active ? 'Deactivate slide' : 'Activate slide'}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer ${
+                                  slide.is_active
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                    : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                                }`}
+                              >
+                                {slide.is_active ? (
+                                  <>
+                                    <ToggleRight className="w-4 h-4 text-emerald-600" />
+                                    <span>Active</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <ToggleLeft className="w-4 h-4 text-slate-400" />
+                                    <span>Inactive</span>
+                                  </>
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditSlideModal(slide)}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-[#0088CC] hover:bg-sky-100 border border-sky-200 flex items-center gap-1.5 transition-all cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteHeroSlide(slide.id)}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 flex items-center gap-1.5 transition-all cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* ADD / EDIT HERO SLIDE MODAL */}
+                {slideModalOpen && (
+                  <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6 my-8 animate-in zoom-in-95 duration-200">
+                      {/* Modal Header */}
+                      <div className="flex items-start justify-between border-b border-slate-100 pb-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-2xl bg-sky-100 text-[#0088CC] flex items-center justify-center">
+                            <ImageIcon className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <h3 className="text-lg font-black text-[#002B49]">
+                              {slideEditingId ? 'Edit Hero Banner Slide' : 'Create New Hero Banner Slide'}
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Provide banner headline, action links, and compressed background image.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSlideModalOpen(false)}
+                          className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 cursor-pointer"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+
+                      {/* Modal Form */}
+                      <form onSubmit={handleSaveHeroSlide} className="space-y-5">
+                        {/* Error Message inside modal */}
+                        {heroSlideError && (
+                          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 text-xs flex items-center gap-2">
+                            <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                            <span>{heroSlideError}</span>
+                          </div>
+                        )}
+
+                        {/* Banner Image Upload & HTML5 Canvas Compression Section */}
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                              Banner Image (PNG / JPG / WebP) *
+                            </label>
+                            {slideImageSizeKB !== null && (
+                              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                ~{slideImageSizeKB} KB WebP Compressed
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Live Image Preview Box */}
+                          <div className="relative w-full h-44 rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 flex items-center justify-center group">
+                            {slideImageUrl ? (
+                              <>
+                                <img
+                                  src={slideImageUrl}
+                                  alt="Slide Preview"
+                                  className="w-full h-full object-cover"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex items-end p-3">
+                                  <div className="text-white text-xs space-y-0.5">
+                                    <div className="font-bold drop-shadow">
+                                      {slideTitle || 'Slide Headline Preview'}
+                                    </div>
+                                    {slideBadge && (
+                                      <span className="inline-block text-[9px] uppercase font-bold bg-[#0088CC] px-2 py-0.5 rounded">
+                                        {slideBadge}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </>
+                            ) : (
+                              <div className="text-center p-6 space-y-2">
+                                <ImageIcon className="w-8 h-8 text-slate-500 mx-auto" />
+                                <p className="text-xs text-slate-400">
+                                  No image selected. Upload a photo or enter a static image URL.
+                                </p>
+                              </div>
+                            )}
+
+                            {slideImageCompressing && (
+                              <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-white text-xs">
+                                <div className="w-6 h-6 border-2 border-sky-400 border-t-transparent rounded-full animate-spin" />
+                                <span>Compressing to WebP 0.72 (max 1280px)...</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Upload controls */}
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                            <input
+                              ref={slideImageInputRef}
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              onChange={handleSlideImageUpload}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => slideImageInputRef.current?.click()}
+                              disabled={slideImageCompressing}
+                              className="px-4 py-2.5 bg-[#0088CC] hover:bg-[#0077BB] text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
+                            >
+                              <Upload className="w-4 h-4" />
+                              <span>{slideImageUrl ? 'Change Banner Image' : 'Upload Banner Image'}</span>
+                            </button>
+
+                            <input
+                              type="text"
+                              value={slideImageUrl}
+                              onChange={(e) => {
+                                setSlideImageUrl(e.target.value);
+                                setSlideImageSizeKB(null);
+                              }}
+                              placeholder="Or enter static image path (e.g. /ctc-ship-banner.png)"
+                              className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none font-mono"
+                            />
+                          </div>
+
+                          {slideImageError && (
+                            <p className="text-[11px] text-rose-600 font-semibold">{slideImageError}</p>
+                          )}
+                          <p className="text-[11px] text-slate-500">
+                            Automatic client-side HTML5 canvas compression resizes to max 1280px width preserving aspect ratio at 72% WebP quality (~80–130 KB), preserving database quota.
+                          </p>
+                        </div>
+
+                        {/* Title & Badge */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                              Slide Title *
+                            </label>
+                            <input
+                              type="text"
+                              value={slideTitle}
+                              onChange={(e) => setSlideTitle(e.target.value)}
+                              placeholder="e.g. SLMS Marine & Offshore Training Center"
+                              required
+                              className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none font-semibold text-slate-800"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                              Badge Tag (Optional)
+                            </label>
+                            <input
+                              type="text"
+                              value={slideBadge}
+                              onChange={(e) => setSlideBadge(e.target.value)}
+                              placeholder="e.g. STCW & Offshore Certified"
+                              className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none text-slate-800"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Subtitle */}
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                            Subtitle / Description (Optional)
+                          </label>
+                          <textarea
+                            value={slideSubtitle}
+                            onChange={(e) => setSlideSubtitle(e.target.value)}
+                            rows={2}
+                            placeholder="Brief description displayed below the headline on the hero carousel..."
+                            className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none text-slate-800"
+                          />
+                        </div>
+
+                        {/* Primary Call to Action */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                              Primary CTA Button Text
+                            </label>
+                            <input
+                              type="text"
+                              value={slideCtaText}
+                              onChange={(e) => setSlideCtaText(e.target.value)}
+                              placeholder="e.g. Explore Courses"
+                              className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none text-slate-800"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                              Primary CTA Link URL
+                            </label>
+                            <input
+                              type="text"
+                              value={slideCtaLink}
+                              onChange={(e) => setSlideCtaLink(e.target.value)}
+                              placeholder="e.g. /courses"
+                              className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none font-mono text-slate-800"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Secondary Call to Action */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                              Secondary CTA Button Text (Optional)
+                            </label>
+                            <input
+                              type="text"
+                              value={slideSecondaryCtaText}
+                              onChange={(e) => setSlideSecondaryCtaText(e.target.value)}
+                              placeholder="e.g. Verify Certificate"
+                              className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none text-slate-800"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                              Secondary CTA Link URL (Optional)
+                            </label>
+                            <input
+                              type="text"
+                              value={slideSecondaryCtaLink}
+                              onChange={(e) => setSlideSecondaryCtaLink(e.target.value)}
+                              placeholder="e.g. /verify"
+                              className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none font-mono text-slate-800"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Display Order & Active Checkbox */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-1 border-t border-slate-100">
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                              Display Order Sequence
+                            </label>
+                            <input
+                              type="number"
+                              value={slideDisplayOrder}
+                              onChange={(e) => setSlideDisplayOrder(parseInt(e.target.value, 10) || 1)}
+                              min={1}
+                              max={99}
+                              className="w-32 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0088CC] focus:outline-none font-mono text-slate-800"
+                            />
+                          </div>
+
+                          <div className="flex items-center gap-2 pt-4">
+                            <input
+                              type="checkbox"
+                              id="slide-is-active-check"
+                              checked={slideIsActive}
+                              onChange={(e) => setSlideIsActive(e.target.checked)}
+                              className="w-4 h-4 text-[#0088CC] rounded border-slate-300 focus:ring-[#0088CC]"
+                            />
+                            <label htmlFor="slide-is-active-check" className="text-xs font-bold text-slate-800 cursor-pointer">
+                              Active (Publish immediately on Home Page)
+                            </label>
+                          </div>
+                        </div>
+
+                        {/* Modal Footer Buttons */}
+                        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                          <button
+                            type="button"
+                            onClick={() => setSlideModalOpen(false)}
+                            className="px-5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={heroSlideSaving || slideImageCompressing}
+                            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#0088CC] to-sky-500 hover:from-[#0077BB] hover:to-sky-600 text-white text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                          >
+                            {heroSlideSaving ? (
+                              <>
+                                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                <span>Saving...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Save className="w-3.5 h-3.5" />
+                                <span>{slideEditingId ? 'Save Changes' : 'Publish Slide'}</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </>
@@ -2380,109 +4818,311 @@ export default function AdminPage() {
         })()}
 
         {/* EDIT COURSE MODAL */}
-        {editingCourse && (
-          <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 sm:p-8 space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-sky-100 border border-sky-200 text-[#0088CC]">
-                    <Pencil className="w-5 h-5" />
+        {editingCourse && (() => {
+          const iconOptions = [
+            'Anchor',
+            'Flame',
+            'HeartPulse',
+            'Stethoscope',
+            'Lock',
+            'Compass',
+            'ShieldCheck'
+          ];
+
+          return (
+            <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+              <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-sky-100 border border-sky-200 text-[#0088CC]">
+                      <Pencil className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-black text-slate-900">Edit STCW Course</h3>
+                      <p className="text-xs text-slate-500 font-mono">{editingCourse.course_code}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-lg font-black text-slate-900">Edit STCW Course</h3>
-                    <p className="text-xs text-slate-500 font-mono">{editingCourse.course_code}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEditingCourse(null)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <form onSubmit={handleSaveEditCourse} className="space-y-4 text-xs">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    STCW Course Code <span className="text-rose-500">*</span>:
-                  </label>
-                  <input
-                    type="text"
-                    value={editCourseCode}
-                    onChange={(e) => setEditCourseCode(e.target.value)}
-                    required
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Course Title <span className="text-rose-500">*</span>:
-                  </label>
-                  <input
-                    type="text"
-                    value={editCourseTitle}
-                    onChange={(e) => setEditCourseTitle(e.target.value)}
-                    required
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold uppercase text-slate-900 focus:outline-none focus:border-[#0088CC]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Category:</label>
-                  <select
-                    value={editCourseCategory}
-                    onChange={(e) => setEditCourseCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-900 focus:outline-none focus:border-[#0088CC]"
-                  >
-                    <option value="STCW">STCW Standard</option>
-                    <option value="STCW Engine">STCW Engine</option>
-                    <option value="STCW Deck">STCW Deck</option>
-                    <option value="STCW Firefighting">STCW Firefighting</option>
-                    <option value="STCW Survival">STCW Survival</option>
-                    <option value="STCW Security">STCW Security</option>
-                    <option value="STCW Medical">STCW Medical</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Course Description:</label>
-                  <textarea
-                    rows={3}
-                    value={editCourseDesc}
-                    onChange={(e) => setEditCourseDesc(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0088CC]"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setEditingCourse(null)}
-                    className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-all"
+                    className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                   >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isUpdatingCourse}
-                    className="px-5 py-2.5 rounded-xl bg-[#0088CC] hover:bg-[#0077BB] text-white font-extrabold text-xs cursor-pointer transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
-                  >
-                    {isUpdatingCourse ? (
-                      <>
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                        <span>Updating Supabase...</span>
-                      </>
-                    ) : (
-                      <span>Save Changes</span>
-                    )}
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
-              </form>
+
+                <form onSubmit={handleSaveEditCourse} className="space-y-4 text-xs">
+                  {/* Code & Category */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">
+                        STCW Course Code <span className="text-rose-500">*</span>:
+                      </label>
+                      <input
+                        type="text"
+                        value={editCourseCode}
+                        onChange={(e) => setEditCourseCode(e.target.value)}
+                        required
+                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Category:</label>
+                      <select
+                        value={editCourseCategory}
+                        onChange={(e) => setEditCourseCategory(e.target.value)}
+                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                      >
+                        {/* Preserve existing category value if it's not present in category list */}
+                        {editCourseCategory &&
+                          !courseCategories.some(
+                            (c) =>
+                              c.name.toLowerCase() === editCourseCategory.toLowerCase() ||
+                              c.slug.toLowerCase() === editCourseCategory.toLowerCase()
+                          ) && (
+                            <option value={editCourseCategory}>
+                              {editCourseCategory} (Legacy)
+                            </option>
+                          )}
+                        {courseCategories.length > 0 ? (
+                          courseCategories.map((cat) => (
+                            <option key={cat.id} value={cat.name}>
+                              {cat.name} {!cat.is_active ? '(Inactive)' : ''}
+                            </option>
+                          ))
+                        ) : (
+                          <>
+                            <option value="STCW Standard">STCW Standard</option>
+                            <option value="Survival (BST)">Survival (BST)</option>
+                            <option value="Firefighting">Firefighting</option>
+                            <option value="First Aid & Medical">First Aid & Medical</option>
+                            <option value="Maritime Security">Maritime Security</option>
+                            <option value="Advanced Courses">Advanced Courses</option>
+                            <option value="STCW Engine">STCW Engine</option>
+                            <option value="STCW Deck">STCW Deck</option>
+                            <option value="Offshore Survival">Offshore Survival</option>
+                          </>
+                        )}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Title */}
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Course Title <span className="text-rose-500">*</span>:
+                    </label>
+                    <input
+                      type="text"
+                      value={editCourseTitle}
+                      onChange={(e) => setEditCourseTitle(e.target.value)}
+                      required
+                      className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                    />
+                  </div>
+
+                  {/* STCW Regulation & Duration */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">STCW Regulation / Spec:</label>
+                      <input
+                        type="text"
+                        value={editCourseStcwRef}
+                        onChange={(e) => setEditCourseStcwRef(e.target.value)}
+                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Duration (Hours):</label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={editCourseDurationHours}
+                        onChange={(e) => setEditCourseDurationHours(Number(e.target.value) || 16)}
+                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Icon Selector */}
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1.5">Course Icon:</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {iconOptions.map((iconName) => (
+                        <button
+                          key={iconName}
+                          type="button"
+                          onClick={() => setEditCourseIconName(iconName)}
+                          className={`px-2.5 py-1.5 rounded-lg border flex items-center gap-1.5 transition-all cursor-pointer text-[11px] font-bold ${
+                            editCourseIconName === iconName
+                              ? 'bg-[#0088CC] text-white border-[#0088CC] shadow-xs'
+                              : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          {renderCourseIconHelper(iconName, 'w-3.5 h-3.5')}
+                          <span>{iconName}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Client-Side Image Compression Uploader */}
+                  <div className="space-y-2 pt-1 border-t border-slate-100">
+                    <div className="flex items-center justify-between">
+                      <label className="block font-bold text-slate-700">Course Image (WebP Compressed):</label>
+                      {editCourseImageSizeKB !== null && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          ~{editCourseImageSizeKB} KB WebP
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="w-16 h-12 rounded-lg bg-slate-200 overflow-hidden relative shrink-0 border border-slate-300">
+                        <img
+                          src={editCourseImageUrl || '/courses/stcw-survival.png'}
+                          alt="Edit Course preview"
+                          className="w-full h-full object-cover"
+                        />
+                        {editCourseImageCompressing && (
+                          <div className="absolute inset-0 bg-slate-950/70 flex items-center justify-center">
+                            <RefreshCw className="w-4 h-4 text-white animate-spin" />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex-1 space-y-1">
+                        <input
+                          ref={editCourseImageInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => handleCourseImageUpload(e, 'edit')}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => editCourseImageInputRef.current?.click()}
+                          disabled={editCourseImageCompressing}
+                          className="px-3 py-1.5 bg-[#0088CC] hover:bg-[#0077BB] text-white rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{editCourseImageCompressing ? 'Compressing...' : 'Upload & Compress WebP'}</span>
+                        </button>
+                        <p className="text-[10px] text-slate-500">
+                          Resizes to max 640px at 75% WebP (~35-60 KB Base64).
+                        </p>
+                      </div>
+                    </div>
+
+                    {editCourseImageError && (
+                      <p className="text-[11px] text-rose-600 font-semibold">{editCourseImageError}</p>
+                    )}
+                  </div>
+
+                  {/* Description */}
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Course Description:</label>
+                    <textarea
+                      rows={2}
+                      value={editCourseDesc}
+                      onChange={(e) => setEditCourseDesc(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                    />
+                  </div>
+
+                  {/* Eligibility */}
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Eligibility & Prerequisites:</label>
+                    <input
+                      type="text"
+                      value={editCourseEligibility}
+                      onChange={(e) => setEditCourseEligibility(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                    />
+                  </div>
+
+                  {/* Syllabus */}
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Syllabus / Modules <span className="text-slate-400 font-normal">(One topic per line)</span>:
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={editCourseSyllabus}
+                      onChange={(e) => setEditCourseSyllabus(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                    />
+                  </div>
+
+                  {/* Display Order & Toggles */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center pt-2 border-t border-slate-100">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Display Order:</label>
+                      <input
+                        type="number"
+                        value={editCourseDisplayOrder}
+                        onChange={(e) => setEditCourseDisplayOrder(Number(e.target.value) || 0)}
+                        className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-4">
+                      <input
+                        type="checkbox"
+                        id="edit_course_is_featured"
+                        checked={editCourseIsFeatured}
+                        onChange={(e) => setEditCourseIsFeatured(e.target.checked)}
+                        className="w-4 h-4 text-[#0088CC] rounded focus:ring-0 cursor-pointer"
+                      />
+                      <label htmlFor="edit_course_is_featured" className="font-bold text-slate-700 cursor-pointer select-none">
+                        Featured
+                      </label>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-4">
+                      <input
+                        type="checkbox"
+                        id="edit_course_is_active"
+                        checked={editCourseIsActive}
+                        onChange={(e) => setEditCourseIsActive(e.target.checked)}
+                        className="w-4 h-4 text-[#0088CC] rounded focus:ring-0 cursor-pointer"
+                      />
+                      <label htmlFor="edit_course_is_active" className="font-bold text-slate-700 cursor-pointer select-none">
+                        Active
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setEditingCourse(null)}
+                      className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-all"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isUpdatingCourse || editCourseImageCompressing}
+                      className="px-5 py-2.5 rounded-xl bg-[#0088CC] hover:bg-[#0077BB] text-white font-extrabold text-xs cursor-pointer transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
+                    >
+                      {isUpdatingCourse ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          <span>Updating Supabase...</span>
+                        </>
+                      ) : (
+                        <span>Save Changes</span>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* DELETE COURSE CONFIRMATION MODAL */}
         {deletingCourse && (
@@ -2526,6 +5166,189 @@ export default function AdminPage() {
                     <>
                       <Trash2 className="w-4 h-4" />
                       <span>Delete Course</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* EDIT COURSE CATEGORY MODAL */}
+        {editingCategory && (
+          <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 sm:p-8 space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-sky-100 border border-sky-200 text-[#0088CC]">
+                    <Pencil className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-black text-slate-900">Edit Category</h3>
+                    <p className="text-xs text-slate-500 font-mono">Slug: {editingCategory.slug}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingCategory(null)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {editCategoryError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{editCategoryError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSaveEditCategory} className="space-y-4 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Category Name <span className="text-rose-500">*</span>:
+                  </label>
+                  <input
+                    type="text"
+                    value={editCatName}
+                    onChange={(e) => setEditCatName(e.target.value)}
+                    required
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Description:
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={editCatDesc}
+                    onChange={(e) => setEditCatDesc(e.target.value)}
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Display Order:
+                    </label>
+                    <input
+                      type="number"
+                      value={editCatDisplayOrder}
+                      onChange={(e) => setEditCatDisplayOrder(Number(e.target.value) || 0)}
+                      className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#0088CC]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Status:
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setEditCatIsActive(!editCatIsActive)}
+                      className={`w-full px-3.5 py-2 rounded-xl font-bold flex items-center justify-between border cursor-pointer transition-all ${
+                        editCatIsActive
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : 'bg-slate-100 border-slate-200 text-slate-500'
+                      }`}
+                    >
+                      <span>{editCatIsActive ? 'Active' : 'Disabled'}</span>
+                      {editCatIsActive ? (
+                        <ToggleRight className="w-5 h-5 text-emerald-600" />
+                      ) : (
+                        <ToggleLeft className="w-5 h-5 text-slate-400" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setEditingCategory(null)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingCategory}
+                    className="px-5 py-2.5 rounded-xl bg-[#0088CC] hover:bg-[#0077BB] text-white font-extrabold cursor-pointer transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
+                  >
+                    {isSavingCategory ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4" />
+                        <span>Save Changes</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* DELETE COURSE CATEGORY CONFIRMATION MODAL */}
+        {deletingCategory && (
+          <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 sm:p-8 space-y-6 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600 mx-auto">
+                <AlertTriangle className="w-8 h-8" />
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-xl font-black text-slate-900">Delete Category?</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Are you sure you want to delete category{' '}
+                  <strong className="text-slate-900">"{deletingCategory.name}"</strong>?
+                </p>
+                <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 mt-1">
+                  Currently assigned: <span className="font-extrabold text-[#0088CC]">{deletingCategory.course_count ?? 0}</span> courses
+                </div>
+              </div>
+
+              {deleteCategoryError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs text-left flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{deleteCategoryError}</span>
+                </div>
+              )}
+
+              <div className="flex justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeletingCategory(null);
+                    setDeleteCategoryError(null);
+                  }}
+                  className="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteCategory}
+                  disabled={isDeletingCategory}
+                  className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs cursor-pointer transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {isDeletingCategory ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Deleting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-4 h-4" />
+                      <span>Delete Category</span>
                     </>
                   )}
                 </button>

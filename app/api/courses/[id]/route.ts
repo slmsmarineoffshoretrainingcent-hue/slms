@@ -8,17 +8,32 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { course_code, title, category, description } = body;
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'Course ID is required.' }, { status: 400 });
     }
 
     const updatePayload: Record<string, any> = {};
-    if (course_code !== undefined) updatePayload.course_code = course_code.trim();
-    if (title !== undefined) updatePayload.title = title.trim();
-    if (category !== undefined) updatePayload.category = category.trim();
-    if (description !== undefined) updatePayload.description = description.trim();
+    if (body.course_code !== undefined) updatePayload.course_code = body.course_code.trim();
+    if (body.title !== undefined) updatePayload.title = body.title.trim();
+    if (body.category !== undefined) updatePayload.category = body.category.trim();
+    if (body.description !== undefined) updatePayload.description = body.description.trim();
+    if (body.stcw_ref !== undefined) updatePayload.stcw_ref = body.stcw_ref.trim();
+    if (body.duration_hours !== undefined) updatePayload.duration_hours = Number(body.duration_hours) || 16;
+    if (body.icon_name !== undefined) updatePayload.icon_name = body.icon_name.trim();
+    if (body.image_url !== undefined) updatePayload.image_url = body.image_url.trim();
+    if (body.is_featured !== undefined) updatePayload.is_featured = Boolean(body.is_featured);
+    if (body.display_order !== undefined) updatePayload.display_order = Number(body.display_order) || 0;
+    if (body.eligibility !== undefined) updatePayload.eligibility = body.eligibility.trim();
+    if (body.is_active !== undefined) updatePayload.is_active = Boolean(body.is_active);
+
+    if (body.syllabus !== undefined) {
+      updatePayload.syllabus = Array.isArray(body.syllabus)
+        ? body.syllabus
+        : typeof body.syllabus === 'string'
+        ? body.syllabus.split('\n').map((s: string) => s.trim()).filter(Boolean)
+        : [];
+    }
 
     const supabase = await createClient();
     const { data, error } = await supabase

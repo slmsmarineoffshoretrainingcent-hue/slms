@@ -4,11 +4,13 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { MapPin, Phone, Mail, Clock, Send, CheckCircle2, ShieldCheck, Navigation, ExternalLink } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageContext';
+import { useSiteSettings } from '@/components/SiteSettingsContext';
 
 function ContactFormInner() {
   const searchParams = useSearchParams();
   const courseParam = searchParams.get('course');
   const { t } = useLanguage();
+  const { settings } = useSiteSettings();
 
   const [formData, setFormData] = useState({
     name: '',
@@ -52,7 +54,7 @@ function ContactFormInner() {
           <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
           <h3 className="text-lg font-bold text-slate-900">Message Sent Successfully!</h3>
           <p className="text-xs text-slate-600">
-            {t('msgSent')} An admissions representative from Continental Training Center S.A. will respond shortly.
+            {t('msgSent')} An admissions representative from {settings.company_name} will respond shortly.
           </p>
           <button
             onClick={() => setStatus('idle')}
@@ -94,7 +96,7 @@ function ContactFormInner() {
                 type="tel"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="+507 6000-0000"
+                placeholder="+91 00000 00000"
                 className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0088CC] font-medium"
               />
             </div>
@@ -139,6 +141,7 @@ function ContactFormInner() {
 
 export default function ContactPage() {
   const { t } = useLanguage();
+  const { settings } = useSiteSettings();
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 py-16 space-y-12">
@@ -165,14 +168,14 @@ export default function ContactPage() {
             <ContactFormInner />
           </Suspense>
 
-          {/* Right Column: Office Info & Google Maps Placeholder */}
+          {/* Right Column: Office Info & Location */}
           <div className="space-y-6">
             
             {/* Contact Details Card */}
             <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4 text-xs">
               <h3 className="text-base font-bold text-[#002B49] uppercase tracking-wider flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-[#0088CC]" />
-                Continental Training Center S.A.
+                {settings.company_name}
               </h3>
 
               <div className="space-y-3 text-slate-600">
@@ -180,7 +183,7 @@ export default function ContactPage() {
                   <MapPin className="w-5 h-5 text-[#0088CC] shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-slate-900 block">Physical Address:</strong>
-                    <span>{t('panamaAddress')}</span>
+                    <span>{settings.address}</span>
                   </div>
                 </div>
 
@@ -188,7 +191,7 @@ export default function ContactPage() {
                   <Phone className="w-5 h-5 text-[#0088CC] shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-slate-900 block">Main Phone Lines:</strong>
-                    <span>+507 269-0123 / +507 300-4567</span>
+                    <span>{settings.contact_phone}</span>
                   </div>
                 </div>
 
@@ -196,7 +199,7 @@ export default function ContactPage() {
                   <Mail className="w-5 h-5 text-[#0088CC] shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-slate-900 block">Official Email:</strong>
-                    <span>info@ctc.com.pa</span>
+                    <span>{settings.contact_email}</span>
                   </div>
                 </div>
 
@@ -210,7 +213,7 @@ export default function ContactPage() {
               </div>
             </div>
 
-            {/* Google Maps Container Placeholder */}
+            {/* Location Card */}
             <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 h-64 shadow-md group">
               {/* Map Graphic Preview */}
               <div className="absolute inset-0 bg-slate-200 bg-[radial-gradient(#0088CC_1px,transparent_1px)] [background-size:16px_16px] opacity-40"></div>
@@ -220,11 +223,11 @@ export default function ContactPage() {
                   <Navigation className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-[#002B49]">Panama City &bull; Canal Area</h4>
-                  <p className="text-xs text-slate-600">Coordinates: 8.9824° N, 79.5199° W</p>
+                  <h4 className="text-sm font-bold text-[#002B49]">{settings.address}</h4>
+                  <p className="text-xs text-slate-600">Offshore & Maritime Training Grounds</p>
                 </div>
                 <a
-                  href="https://maps.google.com/?q=Panama+City"
+                  href={`https://maps.google.com/?q=${encodeURIComponent(settings.address)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0088CC] hover:bg-[#0077BB] text-white text-xs font-bold uppercase tracking-wider shadow-md cursor-pointer"

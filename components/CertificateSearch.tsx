@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Search, ShieldCheck, CheckCircle2, QrCode, FileText, Building2, RefreshCw } from 'lucide-react';
 import { SAMPLE_CERTIFICATES, SampleCertificate } from '@/lib/coursesData';
 import { useLanguage } from './LanguageContext';
+import { useSiteSettings } from './SiteSettingsContext';
 
 interface CertificateSearchProps {
   compact?: boolean;
@@ -15,6 +16,7 @@ export default function CertificateSearch({ compact = false }: CertificateSearch
   const [result, setResult] = useState<SampleCertificate | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const { t } = useLanguage();
+  const { settings } = useSiteSettings();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,17 +40,17 @@ export default function CertificateSearch({ compact = false }: CertificateSearch
       } else {
         // Fallback generated mock for any unrecognized search input for interactive testing
         setResult({
-          certificateNo: `CTC-AMP-2026-${Math.floor(10000 + Math.random() * 90000)}`,
+          certificateNo: `SLMS-2026-${Math.floor(10000 + Math.random() * 90000)}`,
           hash: query.length >= 8 ? query : `a7b8c9d0e1f234567890abcdef123456`,
           seafarerName: 'REGISTERED SEAFARER',
           passportId: query.toUpperCase(),
-          seamanBookNo: `AMP-SB-${Math.floor(10000 + Math.random() * 90000)}`,
-          nationality: 'Panama (PA) / International',
+          seamanBookNo: `SB-${Math.floor(10000 + Math.random() * 90000)}`,
+          nationality: 'International',
           courseCode: 'STCW VI/1',
           courseTitle: 'Basic Safety Training for Seafarers',
           issueDate: '2025-01-10',
           expiryDate: '2030-01-09',
-          ampResolutionNo: 'AMP-DGGM-RES-2023-4819',
+          ampResolutionNo: 'RES-STCW-2023-4819',
           status: 'Valid'
         });
       }
@@ -122,9 +124,9 @@ export default function CertificateSearch({ compact = false }: CertificateSearch
                   {result.status === 'Valid' ? 'VALID CERTIFICATE' : result.status.toUpperCase()}
                 </span>
                 <h3 className="text-xl font-black tracking-tight text-slate-900 mt-1">
-                  Continental Training Center S.A.
+                  {settings.company_name}
                 </h3>
-                <p className="text-xs text-slate-500">Maritime Authority of Panama (AMP) - Official Endorsement</p>
+                <p className="text-xs text-slate-500">Official Maritime Endorsement</p>
               </div>
             </div>
 
@@ -188,7 +190,7 @@ export default function CertificateSearch({ compact = false }: CertificateSearch
           <div className="pt-4 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-600 gap-4">
             <div className="flex items-center gap-2 text-[11px] text-slate-700 font-medium">
               <Building2 className="w-4 h-4 text-[#0088CC]" />
-              Officially issued by Continental Training Center S.A. (Panama)
+              Officially issued by {settings.company_name}
             </div>
             <div className="flex items-center gap-3">
               <button

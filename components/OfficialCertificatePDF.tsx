@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { generateQRCodeDataURL } from '@/lib/qrcode';
 import { CertificateRecord } from '@/lib/certificateManager';
+import { useSiteSettings } from '@/components/SiteSettingsContext';
 
 interface OfficialCertificatePDFProps {
   cert: CertificateRecord;
@@ -11,14 +12,7 @@ interface OfficialCertificatePDFProps {
 }
 
 export default function OfficialCertificatePDF({ cert, className = '', id = 'certificate-print-area' }: OfficialCertificatePDFProps) {
-
-  // Set to false when you want users to see the certificate again
-  const SIMULATE_CODE_CRASH = true;
-
-  if (SIMULATE_CODE_CRASH) {
-    throw new TypeError("Cannot read properties of undefined (reading 'renderCertificateStream') at OfficialCertificatePDF (src/components/OfficialCertificatePDF.tsx:48:23)");
-  }
-
+  const { settings } = useSiteSettings();
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(1);
@@ -200,8 +194,8 @@ export default function OfficialCertificatePDF({ cert, className = '', id = 'cer
                         {/* Left Logo (CTC) - Fully inside top & bottom lines */}
                         <div className="w-26 h-22 flex items-center justify-center shrink-0">
                           <img
-                            src="/images/ctc-logo.png"
-                            alt="CTC Logo"
+                            src={settings?.logo_url || "/images/ctc-logo.png"}
+                            alt="SLMS Logo"
                             className="max-w-full max-h-full object-contain"
                           />
                         </div>
@@ -209,7 +203,7 @@ export default function OfficialCertificatePDF({ cert, className = '', id = 'cer
                         {/* Center Text Block */}
                         <div className="flex-1 text-center px-4">
                           <h1 className="text-[#0000FF] font-black text-[18px] tracking-wide uppercase italic leading-tight">
-                            CONTINENTAL TRAINING CENTER S.A.
+                            SLMS MARINE & OFFSHORE TRAINING CENTRE
                           </h1>
                           <h2 className="text-[#0000FF] font-bold text-[14px] tracking-wider uppercase leading-tight mt-0.5">
                             UNITED ALLIANCE GROUP LTD
@@ -322,7 +316,7 @@ export default function OfficialCertificatePDF({ cert, className = '', id = 'cer
                         {/* Signature Graphic positioned right above the black line */}
                         <img
                           src="/images/signature.png"
-                          alt="CTC General Manager Signature"
+                          alt="SLMS General Manager Signature"
                           crossOrigin="anonymous"
                           className="h-24 w-auto object-contain mix-blend-multiply -mb-10 translate-y-[-5px] z-10"
                           style={{ mixBlendMode: 'multiply' }}
@@ -332,7 +326,7 @@ export default function OfficialCertificatePDF({ cert, className = '', id = 'cer
                         {/* Text below line */}
                         <div className="mt-0.5 text-center text-black font-bold leading-[24px]">
                           <p className="text-[13px]">Claudia Galeano</p>
-                          <p className="text-[14px]">CTC General Manager</p>
+                          <p className="text-[14px]">SLMS General Manager</p>
                         </div>
                       </div>
                     </div>

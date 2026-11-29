@@ -1,38 +1,156 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Search, Filter, ShieldCheck, BookOpen } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageContext';
 import CourseCard from '@/components/CourseCard';
 import CourseModal from '@/components/CourseModal';
-import { COURSES_DATA, Course } from '@/lib/coursesData';
+import { COURSES_DATA, Course, normalizeCourse } from '@/lib/coursesData';
 
 export default function CoursesPage() {
   const { lang, t } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [coursesList, setCoursesList] = useState<Course[]>(COURSES_DATA);
+  const [dbCategories, setDbCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
 
-  const categories = [
-    { id: 'all', label: t('catAll') },
-    { id: 'first-aid', label: t('catBasic') },
-    { id: 'firefighting', label: t('catFire') },
-    { id: 'security', label: t('catSecurity') },
-    { id: 'survival', label: 'Survival (BST)' },
-    { id: 'advanced', label: t('catAdvanced') }
-  ];
+  useEffect(() => {
+    let mounted = true;
+
+    // Fetch dynamic courses
+    fetch('/api/courses?activeOnly=true')
+      .then((res) => res.json())
+      .then((data) => {
+        if (mounted && data.success && Array.isArray(data.courses) && data.courses.length > 0) {
+          const normalized = data.courses.map(normalizeCourse);
+          setCoursesList(normalized);
+        }
+      })
+      .catch((err) => {
+        console.warn('Failed to fetch dynamic courses from API, using static COURSES_DATA:', err);
+      });
+
+    // Fetch dynamic active course categories
+    fetch('/api/course-categories?activeOnly=true')
+      .then((res) => res.json())
+      .then((data) => {
+        if (mounted && data.success && Array.isArray(data.categories) && data.categories.length > 0) {
+          setDbCategories(
+            data.categories.map((c: any) => ({
+              id: c.slug || c.id,
+              name: c.name,
+              slug: c.slug
+            }))
+          );
+        }
+      })
+      .catch((err) => {
+        console.warn('Failed to fetch dynamic categories from API:', err);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const categories = useMemo(() => {
+    const list: { id: string; label: string; name?: string; slug?: string }[] = [
+      { id: 'all', label: t('catAll') }
+    ];
+
+    if (dbCategories.length > 0) {
+      dbCategories.forEach((cat) => {
+        list.push({
+          id: cat.slug || cat.id,
+          label: cat.name,
+          name: cat.name,
+          slug: cat.slug
+        });
+      });
+    } else {
+      // Default fallback
+      list.push(
+        { id: 'first-aid', label: t('catBasic'), slug: 'first-aid', name: 'First Aid & Medical' },
+        { id: 'firefighting', label: t('catFire'), slug: 'firefighting', name: 'Firefighting' },
+        { id: 'security', label: t('catSecurity'), slug: 'security', name: 'Maritime Security' },
+        { id: 'survival', label: 'Survival (BST)', slug: 'survival', name: 'Survival (BST)' },
+        { id: 'advanced', label: t('catAdvanced'), slug: 'advanced', name: 'Advanced Courses' }
+      );
+    }
+
+    // Inspect coursesList to see if any course has a legacy category not matched by list
+    const knownValues = new Set<string>();
+    list.forEach((item) => {
+      knownValues.add(item.id.toLowerCase());
+      if (item.slug) knownValues.add(item.slug.toLowerCase());
+      if (item.name) knownValues.add(item.name.toLowerCase());
+      knownValues.add(item.label.toLowerCase());
+    });
+
+    coursesList.forEach((course) => {
+      const cCat = (course.category || '').trim();
+      if (!cCat) return;
+      const lower = cCat.toLowerCase();
+
+      const isKnown = Array.from(knownValues).some(
+        (val) => val === lower || lower.includes(val) || val.includes(lower)
+      );
+
+      if (!isKnown) {
+        knownValues.add(lower);
+        list.push({
+          id: lower,
+          label: cCat,
+          name: cCat,
+          slug: lower
+        });
+      }
+    });
+
+    return list;
+  }, [dbCategories, coursesList, t]);
 
   const filteredCourses = useMemo(() => {
-    return COURSES_DATA.filter((course) => {
-      const matchesCategory = selectedCategory === 'all' || course.category === selectedCategory;
+    return coursesList.filter((course) => {
+      const courseCat = (course.category || '').toLowerCase().trim();
+
+      let matchesCategory = selectedCategory === 'all';
+      if (!matchesCategory) {
+        const selectedCatObj = categories.find((c) => c.id === selectedCategory);
+        const targetId = selectedCategory.toLowerCase();
+        const targetSlug = selectedCatObj?.slug?.toLowerCase();
+        const targetName = selectedCatObj?.name?.toLowerCase();
+        const targetLabel = selectedCatObj?.label?.toLowerCase();
+
+        matchesCategory =
+          courseCat === targetId ||
+          (targetSlug ? courseCat === targetSlug || courseCat.includes(targetSlug) || targetSlug.includes(courseCat) : false) ||
+          (targetName ? courseCat === targetName || courseCat.includes(targetName) || targetName.includes(courseCat) : false) ||
+          (targetLabel ? courseCat === targetLabel || courseCat.includes(targetLabel) : false) ||
+          courseCat.includes(targetId);
+      }
+
+      const titleStr = typeof course.title === 'string'
+        ? course.title
+        : (course.title?.[lang] || course.title?.en || course.title?.es || '');
+      const codeStr = course.course_code || course.code || '';
+      const stcwStr = course.stcw_ref || course.stcwRef || '';
+      const descStr = typeof course.description === 'string'
+        ? course.description
+        : (course.description?.[lang] || course.description?.en || '');
+
+      const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
-        searchQuery.trim() === '' ||
-        course.title[lang].toLowerCase().includes(searchQuery.toLowerCase()) ||
-        course.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        course.stcwRef.toLowerCase().includes(searchQuery.toLowerCase());
+        q === '' ||
+        titleStr.toLowerCase().includes(q) ||
+        codeStr.toLowerCase().includes(q) ||
+        stcwStr.toLowerCase().includes(q) ||
+        descStr.toLowerCase().includes(q);
+
       return matchesCategory && matchesSearch;
     });
-  }, [selectedCategory, searchQuery, lang]);
+  }, [coursesList, selectedCategory, searchQuery, lang]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 py-12">
@@ -45,10 +163,10 @@ export default function CoursesPage() {
             Official STCW Catalog
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#002B49]">
-            Maritime Courses & AMP Endorsements
+            Maritime & Offshore Training Courses
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Complete directory of maritime training programs approved by the Maritime Authority of Panama (AMP) under the STCW 78/95 Convention with Manila Amendments.
+            Complete directory of maritime and offshore training programs adhering to international IMO conventions and STCW 78/95 Convention with Manila Amendments.
           </p>
         </div>
 
@@ -90,7 +208,7 @@ export default function CoursesPage() {
 
         {/* Courses Count Indicator */}
         <div className="flex items-center justify-between text-xs text-slate-600 px-2 font-medium">
-          <span>Showing <strong className="text-slate-900">{filteredCourses.length}</strong> of {COURSES_DATA.length} available courses</span>
+          <span>Showing <strong className="text-slate-900">{filteredCourses.length}</strong> of {coursesList.length} available courses</span>
           <span className="text-emerald-700 font-semibold flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5" /> AMP Resolution Approved
           </span>

@@ -1,5 +1,5 @@
 /**
- * PDF Generator Utility for Continental Training Center S.A. Certificates
+ * PDF Generator Utility for SLMS Marine & Offshore Training Centre Certificates
  * Exports direct 1-page A4 Landscape PDF using html2canvas & jsPDF with element cloning.
  */
 

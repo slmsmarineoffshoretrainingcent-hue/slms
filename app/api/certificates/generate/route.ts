@@ -159,7 +159,7 @@ export async function POST(request: Request) {
 
     // 5. Construct Public Verification URL
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ||
-      (typeof window !== 'undefined' ? window.location.origin : 'https://panama-ctc.com');
+      (typeof window !== 'undefined' ? window.location.origin : 'https://slmsmarine.com');
     const verificationUrl = `${baseUrl.replace(/\/$/, '')}/verify/${verificationHash}`;
 
     return NextResponse.json({

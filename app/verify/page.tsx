@@ -3,10 +3,12 @@
 import React from 'react';
 import { ShieldCheck, Lock, Globe, Building2 } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageContext';
+import { useSiteSettings } from '@/components/SiteSettingsContext';
 import CertificateSearch from '@/components/CertificateSearch';
 
 export default function VerifyPage() {
   const { t } = useLanguage();
+  const { settings } = useSiteSettings();
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 py-16 space-y-12">
@@ -21,7 +23,7 @@ export default function VerifyPage() {
           Digital Certificate Verification
         </h1>
         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-          Verify the authenticity and validity of maritime training certificates and endorsements issued by Continental Training Center S.A. in Panama.
+          Verify the authenticity and validity of maritime training certificates and endorsements issued by {settings.company_name}.
         </p>
       </div>
 
@@ -47,7 +49,7 @@ export default function VerifyPage() {
           <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
             <div className="flex items-center gap-2 text-amber-600 font-bold text-sm">
               <Building2 className="w-5 h-5" />
-              AMP Recognition
+              Accreditation Recognition
             </div>
             <p className="text-slate-600 leading-relaxed">
               Endorsements valid for Port State Control (PSC) inspections worldwide.

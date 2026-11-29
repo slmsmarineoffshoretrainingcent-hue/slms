@@ -33,8 +33,17 @@ export interface CourseRecord {
   title: string;
   category: string;
   description?: string;
+  stcw_ref?: string;
+  duration_hours?: number;
+  icon_name?: string;
+  image_url?: string;
+  is_featured?: boolean;
+  display_order?: number;
+  syllabus?: string[] | any;
+  eligibility?: string;
   is_active?: boolean;
   created_at?: string;
+  updated_at?: string;
 }
 
 export type CertificateStatus = 'VALID' | 'EXPIRED' | 'REVOKED';
@@ -427,7 +436,15 @@ export async function createCourse(newCourse: Omit<CourseRecord, 'id' | 'created
         title: course.title,
         category: course.category,
         description: course.description,
-        is_active: true
+        stcw_ref: course.stcw_ref,
+        duration_hours: course.duration_hours,
+        icon_name: course.icon_name,
+        image_url: course.image_url,
+        is_featured: course.is_featured,
+        display_order: course.display_order,
+        syllabus: course.syllabus,
+        eligibility: course.eligibility,
+        is_active: course.is_active ?? true
       }])
       .select()
       .single();

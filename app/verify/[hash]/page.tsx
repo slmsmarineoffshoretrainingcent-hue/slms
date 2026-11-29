@@ -9,6 +9,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { getCertificateByHash, CertificateRecord } from '@/lib/certificateManager';
+import { useSiteSettings } from '@/components/SiteSettingsContext';
 
 interface VerifyHashPageProps {
   params: Promise<{ hash: string }>;
@@ -19,6 +20,7 @@ export default function VerifyHashPage({ params }: VerifyHashPageProps) {
   const resolvedParams = use(params);
   const hash = resolvedParams.hash;
 
+  const { settings } = useSiteSettings();
   const [loading, setLoading] = useState(true);
   const [cert, setCert] = useState<CertificateRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -74,7 +76,7 @@ export default function VerifyHashPage({ params }: VerifyHashPageProps) {
           <div className="flex items-start gap-4">
             <img
               src="/images/ctc-logo.png"
-              alt="Continental Training Center S.A"
+              alt="SLMS Marine & Offshore Training Centre"
               className="w-14 sm:w-16 h-auto object-contain shrink-0"
             />
 
@@ -83,18 +85,15 @@ export default function VerifyHashPage({ params }: VerifyHashPageProps) {
                 QR Validity Query
               </h1>
               <div className="text-xs sm:text-sm text-slate-800 font-medium leading-snug space-y-0.5">
-                <p className="font-bold text-slate-900">Continental Training Center S.A</p>
-                <p>PH BICSA Financial Center Floor N.44,</p>
-                <p>Office No.4406 Ave. Balboa and Aquilino</p>
-                <p>De la Guardia Street</p>
-                <p>Panama City, Republic of Panama</p>
+                <p className="font-bold text-slate-900">{settings.company_name}</p>
+                <p>{settings.address}</p>
                 <p className="pt-0.5">
                   <span className="font-bold text-slate-900">Email: </span>
                   <a
-                    href="mailto:info@ctc.com.pa"
+                    href={`mailto:${settings.contact_email}`}
                     className="text-sky-500 hover:underline"
                   >
-                    info@ctc.com.pa
+                    {settings.contact_email}
                   </a>
                 </p>
               </div>
@@ -112,7 +111,7 @@ export default function VerifyHashPage({ params }: VerifyHashPageProps) {
                   THIS CERTIFICATE HAS BEEN REVOKED / INVALIDATED
                 </h2>
                 <p className="text-xs text-red-600 font-medium leading-relaxed">
-                  This record is no longer valid. Verification and download access are restricted by Continental Training Center S.A.
+                  This record is no longer valid. Verification and download access are restricted by SLMS Marine & Offshore Training Centre.
                 </p>
               </div>
             </div>
@@ -216,7 +215,7 @@ export default function VerifyHashPage({ params }: VerifyHashPageProps) {
               No valid certificate found for this HASH
             </h2>
             <p className="text-xs text-slate-600 max-w-lg mx-auto leading-relaxed">
-              The verification code <code className="font-mono bg-slate-100 px-2 py-0.5 rounded text-rose-700 font-bold">{hash}</code> does not match any issuance record at Continental Training Center S.A.
+              The verification code <code className="font-mono bg-slate-100 px-2 py-0.5 rounded text-rose-700 font-bold">{hash}</code> does not match any issuance record at SLMS Marine & Offshore Training Centre.
             </p>
           </div>
 

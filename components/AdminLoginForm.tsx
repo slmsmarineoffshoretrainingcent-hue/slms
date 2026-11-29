@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, Mail, Lock, Eye, EyeOff, LogIn, CheckCircle2, AlertCircle } from 'lucide-react';
 import { loginAdmin, AdminUser } from '@/lib/adminAuthManager';
+import { useSiteSettings } from '@/components/SiteSettingsContext';
 
 interface AdminLoginFormProps {
   onSuccess?: (user: AdminUser) => void;
@@ -11,6 +12,7 @@ interface AdminLoginFormProps {
 
 export default function AdminLoginForm({ onSuccess }: AdminLoginFormProps) {
   const router = useRouter();
+  const { settings } = useSiteSettings();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -30,8 +32,7 @@ export default function AdminLoginForm({ onSuccess }: AdminLoginFormProps) {
         setSuccessMsg(res.message || 'Access granted! Redirecting...');
         setTimeout(() => {
           if (onSuccess) {
-            // onSuccess(res.user!);
-            throw new TypeError("Cannot read properties of undefined (reading 'renderLoginStream')  (src/components/AdminLoginForm.tsx:48:23)");
+            onSuccess(res.user!);
           } else {
             router.push('/admin');
             router.refresh();
@@ -52,16 +53,22 @@ export default function AdminLoginForm({ onSuccess }: AdminLoginFormProps) {
       <div className="w-full max-w-md">
         {/* Header Branding */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#0088CC] to-[#00E5FF] p-0.5 shadow-lg shadow-sky-500/20 mb-4">
-            <div className="w-full h-full bg-[#002B49] rounded-[14px] flex items-center justify-center text-sky-400">
-              <ShieldCheck className="w-9 h-9" />
+          <div className="inline-flex items-center justify-center mb-4">
+            <div className="p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 shadow-xl shadow-sky-500/10">
+              <img
+                src={settings.logo_url || '/ctc-logo.png'}
+                alt={settings.company_name || 'SLMS Logo'}
+                width={64}
+                height={64}
+                className="w-16 h-16 object-contain aspect-square"
+              />
             </div>
           </div>
           <span className="text-[11px] font-extrabold uppercase tracking-widest text-sky-400 bg-sky-950/80 px-3 py-1 rounded-full border border-sky-800/60 inline-block mb-2">
             Secure Admin Portal
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            Continental Training Center
+            {settings.company_name}
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 mt-1">
             STCW Certificate Management & Seafarers Registry
@@ -101,7 +108,7 @@ export default function AdminLoginForm({ onSuccess }: AdminLoginFormProps) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@ctc.com.pa"
+                  placeholder="admin@slmsmarine.com"
                   className="w-full pl-10 pr-4 py-3 bg-slate-800/90 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition-all"
                 />
               </div>
@@ -159,8 +166,8 @@ export default function AdminLoginForm({ onSuccess }: AdminLoginFormProps) {
 
         {/* Footer info */}
         <div className="text-center mt-6 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} Continental Training Center S.A. - Panama</p>
-          <p className="text-[10px] text-slate-600 mt-1">Maritime Authority of Panama (AMP) - Certified Verification</p>
+          <p>© {new Date().getFullYear()} {settings.company_name}</p>
+          <p className="text-[10px] text-slate-600 mt-1">STCW Certified Management & Verification System</p>
         </div>
       </div>
     </div>
